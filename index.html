@@ -1,0 +1,2416 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinanControl Pro — Gestão Financeira Pessoal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FFFFFF;
+            color: #1E293B;
+        }
+        /* Estilo oficial dos cards: fundo cinza claro suave (#F1F5F9), borda #CBD5E1 e sombra sutil */
+        .app-card {
+            background-color: #F1F5F9;
+            border: 1px solid #CBD5E1;
+            box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.07), 0 1px 3px 0 rgba(15, 23, 42, 0.04);
+            border-radius: 1rem;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .app-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.12);
+        }
+        .app-subcard {
+            background-color: #F8FAFC;
+            border: 1px solid #CBD5E1;
+            border-radius: 0.75rem;
+        }
+        /* Animações futuristas para os diagramas do Analytics */
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.85; filter: drop-shadow(0 0 6px rgba(255, 85, 0, 0.55)); }
+            50% { opacity: 1; filter: drop-shadow(0 0 14px rgba(255, 85, 0, 0.95)); }
+        }
+        @keyframes dashFlow {
+            to { stroke-dashoffset: -40; }
+        }
+        @keyframes orbitSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .neon-pulse {
+            animation: pulseGlow 2.8s infinite ease-in-out;
+        }
+        .neon-flow {
+            stroke-dasharray: 8 6;
+            animation: dashFlow 1.6s linear infinite;
+        }
+        /* Scrollbar discreta */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F8FAFC; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    </style>
+</head>
+<body class="bg-white text-slate-800 antialiased selection:bg-[#FF5500] selection:text-white">
+
+    <!-- ==================== TELA DE AUTENTICAÇÃO ==================== -->
+    <div id="authScreen" class="min-h-screen bg-white flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-md app-card p-6 sm:p-8">
+            <div class="flex items-center justify-center gap-3 mb-6">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#FF5500] to-orange-600 flex items-center justify-center text-white font-extrabold text-xl shadow-lg shadow-orange-500/25">
+                    F
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight text-slate-900">FinanControl <span class="text-[#FF5500]">Pro</span></h1>
+                    <p class="text-xs text-slate-500 font-medium">Gestão Financeira Pessoal & Cloud Firestore</p>
+                </div>
+            </div>
+
+            <!-- Botão de Modo de Teste Imediato -->
+            <button type="button" id="btnEnterTestMode" class="w-full mb-5 py-3 px-4 rounded-xl bg-gradient-to-r from-[#FF5500] to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-bold text-sm shadow-md shadow-orange-500/20 transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                Entrar no Modo de Teste (Dados Fictícios)
+            </button>
+
+            <div class="relative flex py-2 items-center mb-5">
+                <div class="flex-grow border-t border-slate-300"></div>
+                <span class="flex-shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Acesso Oficial Firebase</span>
+                <div class="flex-grow border-t border-slate-300"></div>
+            </div>
+
+            <!-- Abas Entrar / Criar Conta -->
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-200/80 rounded-xl mb-5">
+                <button type="button" id="tabLoginBtn" class="py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition">
+                    Entrar na Conta
+                </button>
+                <button type="button" id="tabRegisterBtn" class="py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition">
+                    Criar Conta Nova
+                </button>
+            </div>
+
+            <!-- Alerta de Feedback Auth -->
+            <div id="authFeedback" class="hidden mb-4 p-3 rounded-xl text-xs font-medium border"></div>
+
+            <!-- Formulário de Login -->
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">E-mail</label>
+                    <input type="email" id="loginEmail" required placeholder="seuemail@exemplo.com" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:border-[#FF5500]">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Senha</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:border-[#FF5500]">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+                    Entrar no Sistema
+                </button>
+            </form>
+
+            <!-- Formulário de Cadastro (Novo Usuário -> Dados 100% Zerados) -->
+            <form id="registerForm" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo</label>
+                    <input type="text" id="regName" required placeholder="Ex: Carlos Andrade" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:border-[#FF5500]">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">E-mail</label>
+                    <input type="email" id="regEmail" required placeholder="seuemail@exemplo.com" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:border-[#FF5500]">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Senha (mínimo 6 caracteres)</label>
+                    <input type="password" id="regPassword" minlength="6" required placeholder="Crie uma senha segura" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:border-[#FF5500]">
+                </div>
+                <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800">
+                    Contas novas são inicializadas automaticamente com todos os saldos e registros 100% zerados no Cloud Firestore.
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+                    Criar Conta Oficial
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== APLICAÇÃO PRINCIPAL ==================== -->
+    <div id="mainApp" class="hidden min-h-screen bg-white flex flex-col lg:flex-row">
+        
+        <!-- Barra Lateral Fixa (Desktop) / Topo Responsivo (Mobile) -->
+        <aside class="w-full lg:w-64 bg-[#F1F5F9] border-b lg:border-b-0 lg:border-r border-[#CBD5E1] flex-shrink-0 lg:sticky lg:top-0 lg:h-screen flex flex-col justify-between z-30">
+            <div>
+                <div class="p-4 sm:p-5 border-b border-[#CBD5E1] flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF5500] to-orange-600 flex items-center justify-center text-white font-extrabold text-lg shadow">
+                            F
+                        </div>
+                        <div>
+                            <span class="font-extrabold text-slate-900 text-base block leading-tight">FinanControl</span>
+                            <span id="envBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-100 text-[#FF5500]">Modo Teste</span>
+                        </div>
+                    </div>
+                    <button type="button" id="mobileMenuToggle" class="lg:hidden p-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold">
+                        Menu
+                    </button>
+                </div>
+
+                <!-- Navegação dos 7 Módulos -->
+                <nav id="sidebarNav" class="hidden lg:flex flex-col p-3 gap-1.5">
+                    <button type="button" data-nav="dashboard" class="nav-btn active flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-[#FF5500] text-white shadow-sm transition text-left">
+                        <span class="w-4 h-4 flex items-center justify-center font-extrabold text-[11px]">01</span> Dashboard (Home)
+                    </button>
+                    <button type="button" data-nav="analytics" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-white transition text-left">
+                        <span class="w-4 h-4 flex items-center justify-center font-extrabold text-[11px]">02</span> Analytics (10 Diagramas)
+                    </button>
+                    <button type="button" data-nav="accounts" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-white transition text-left">
+                        <span class="w-4 h-4 flex items-center justify-center font-extrabold text-[11px]">03</span> Contas e Caixas
+                    </button>
+                    <button type="button" data-nav="planning" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-white transition text-left">
+                        <span class="w-4 h-4 flex items-center justify-center font-extrabold text-[11px]">04</span> Planejamento de Gastos
+                    </button>
+                    <button type="button" data-nav="extract" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-white transition text-left">
+                        <span class="w-4 h-4 flex items-center justify-center font-extrabold text-[11px]">05</span> Extrato
+                    </button>
+                    <button type="button" data-nav="debts" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-white transition text-left">
+                        <span class="w-4 h-4 flex items-center justify-center font-extrabold text-[11px]">06</span> Dívidas & A Receber
+                    </button>
+                    <button type="button" data-nav="settings" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-white transition text-left">
+                        <span class="w-4 h-4 flex items-center justify-center font-extrabold text-[11px]">07</span> Config. & Mapa Mental
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Rodapé do Usuário -->
+            <div class="p-4 border-t border-[#CBD5E1] bg-slate-200/40">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="truncate">
+                        <p id="currentUserName" class="text-xs font-bold text-slate-900 truncate">Usuário Teste</p>
+                        <p id="syncStatusText" class="text-[10px] text-emerald-600 font-semibold flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Sincronizado
+                        </p>
+                    </div>
+                    <button type="button" id="btnLogout" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs font-bold text-slate-700 transition">
+                        Sair
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Área Principal de Conteúdo (Fundo Branco #FFFFFF) -->
+        <main class="flex-1 bg-white min-w-0">
+            
+            <!-- Cabeçalho de Ações Rápidas (EXCLUSIVO na aba Home / Dashboard e NÃO sticky) -->
+            <header id="dashboardQuickHeader" class="bg-white border-b border-slate-200 px-4 sm:px-8 py-4">
+                <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Visão Geral Financeira</h2>
+                        <p class="text-xs text-slate-500">Acompanhe saldos, ciclos de renovação e metas em caixas físicas.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" data-open-tx="income" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                            + Nova Receita
+                        </button>
+                        <button type="button" data-open-tx="expense" class="px-3.5 py-2 rounded-xl bg-[#FF5500] hover:bg-orange-600 text-white text-xs font-bold shadow-sm transition">
+                            + Nova Despesa
+                        </button>
+                        <button type="button" id="btnQuickNewGoal" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition">
+                            + Nova Caixinha
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="max-w-7xl mx-auto p-4 sm:p-8 space-y-6">
+
+                <!-- ==================== 1. DASHBOARD (HOME) ==================== -->
+                <section id="sec-dashboard" class="app-section space-y-6">
+                    <!-- 4 KPIs Principais -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                        <div class="app-card p-5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Saldo Total Consolidado</span>
+                            <p id="kpiTotalBalance" class="text-2xl font-extrabold text-slate-900 mt-1">R$ 0,00</p>
+                            <span class="text-[11px] text-slate-500 mt-1 block">Contas bancárias + Caixas físicas</span>
+                        </div>
+                        <div class="app-card p-5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Receitas do Mês</span>
+                            <p id="kpiMonthIncome" class="text-2xl font-extrabold text-emerald-600 mt-1">R$ 0,00</p>
+                            <span class="text-[11px] text-slate-500 mt-1 block">Entradas registradas no ciclo</span>
+                        </div>
+                        <div class="app-card p-5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-rose-700">Despesas do Mês</span>
+                            <p id="kpiMonthExpense" class="text-2xl font-extrabold text-rose-600 mt-1">R$ 0,00</p>
+                            <span class="text-[11px] text-slate-500 mt-1 block">Saídas efetuadas no ciclo</span>
+                        </div>
+                        <div class="app-card p-5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-[#FF5500]">Saldo Livre Projetado</span>
+                            <p id="kpiProjectedFree" class="text-2xl font-extrabold text-slate-900 mt-1">R$ 0,00</p>
+                            <span class="text-[11px] text-slate-500 mt-1 block">Após compromissos pendentes</span>
+                        </div>
+                    </div>
+
+                    <!-- Painel de Ciclos de Fechamento & Renovação Automática -->
+                    <div class="app-card p-5 sm:p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                            <div>
+                                <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-[#FF5500] inline-block"></span> Ciclos de Fechamento & Renovação Automática
+                                </h3>
+                                <p class="text-xs text-slate-600">Janelas operacionais exatas para renovação automática de compromissos e recorrências.</p>
+                            </div>
+                            <button type="button" id="btnSimulateCycle" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition self-start sm:self-auto">
+                                Simular Virada de Ciclo
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="app-subcard p-4">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs font-extrabold text-slate-900">Ciclo Diário</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">ATIVO</span>
+                                </div>
+                                <p class="text-xs font-bold text-[#FF5500]">00:00 — 23:59 (Hoje)</p>
+                                <p id="cycleDailyInfo" class="text-[11px] text-slate-500 mt-1">Renova obrigações diárias à meia-noite.</p>
+                            </div>
+
+                            <div class="app-subcard p-4">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs font-extrabold text-slate-900">Ciclo Semanal</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold">SEG - DOM</span>
+                                </div>
+                                <p class="text-xs font-bold text-[#FF5500]">Segunda 00:00 — Domingo 23:59</p>
+                                <p id="cycleWeeklyInfo" class="text-[11px] text-slate-500 mt-1">Calculando semana corrente...</p>
+                            </div>
+
+                            <div class="app-subcard p-4">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs font-extrabold text-slate-900">Ciclo Mensal</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-bold">MÊS CHEIO</span>
+                                </div>
+                                <p class="text-xs font-bold text-[#FF5500]">Dia 1º 00:00 — Último dia 23:59</p>
+                                <p id="cycleMonthlyInfo" class="text-[11px] text-slate-500 mt-1">Calculando mês corrente...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2 Gráficos Horizontais Principais -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="app-card p-5">
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-1">Fluxo de Caixa Mensal (Receitas vs Despesas)</h3>
+                            <p class="text-xs text-slate-500 mb-4">Proporção entre entradas e saídas acumuladas</p>
+                            <div id="homeChartFlow" class="space-y-4"></div>
+                        </div>
+                        <div class="app-card p-5">
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-1">Distribuição por Contas & Caixas</h3>
+                            <p class="text-xs text-slate-500 mb-4">Participação percentual de cada conta no saldo total</p>
+                            <div id="homeChartAccounts" class="space-y-3"></div>
+                        </div>
+                    </div>
+
+                    <!-- Card Largo: Metas em Caixas Físicas (Sem card de movimentações recentes na Home) -->
+                    <div class="app-card p-5 sm:p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-base font-extrabold text-slate-900">Metas em Caixas Físicas & Reservas</h3>
+                                <p class="text-xs text-slate-500">Acompanhamento de evolução das suas caixinhas e objetivos financeiros</p>
+                            </div>
+                            <button type="button" data-nav="accounts" class="text-xs font-bold text-[#FF5500] hover:underline self-start sm:self-auto">
+                                Gerenciar Caixas &rarr;
+                            </button>
+                        </div>
+                        <div id="homeGoalsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    </div>
+                </section>
+
+                <!-- ==================== 2. ANALYTICS (10 DIAGRAMAS) ==================== -->
+                <section id="sec-analytics" class="app-section hidden space-y-6">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900">Central Analytics & Telemetria Financeira</h2>
+                        <p class="text-xs text-slate-500">2 diagramas horizontais comparativos (#01–#02) e 8 diagramas vetoriais futuristas em neon (#03–#10). Passe o cursor sobre os elementos para telemetria detalhada.</p>
+                    </div>
+
+                    <!-- Tooltip Flutuante Interativo -->
+                    <div id="analyticsTooltip" class="fixed pointer-events-none hidden z-50 bg-slate-900 text-white text-xs px-3 py-2 rounded-xl shadow-xl border border-[#FF5500]/50"></div>
+
+                    <!-- Diagramas #01 e #02 (Horizontais) -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <div class="app-card p-5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5500]">Diagrama #01 • Horizontal</span>
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-3">Despesas por Categoria</h3>
+                            <div id="diag01" class="space-y-3"></div>
+                        </div>
+                        <div class="app-card p-5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5500]">Diagrama #02 • Horizontal</span>
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-3">Comprometimento da Renda (Fixos vs Eventuais vs Livre)</h3>
+                            <div id="diag02" class="space-y-3"></div>
+                        </div>
+                    </div>
+
+                    <!-- Diagramas #03 a #10 (Futuristas SVG Neon Animados) -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <!-- #03 Radar Poligonal Holográfico -->
+                        <div class="app-card p-5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5500]">Diagrama #03 • Radar Poligonal</span>
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-2">Radar Holográfico de Categorias</h3>
+                            <div id="diag03" class="bg-slate-950 rounded-xl p-3 flex items-center justify-center min-h-[250px]"></div>
+                        </div>
+
+                        <!-- #04 Turbinas Radiais de Telemetria -->
+                        <div class="app-card p-5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5500]">Diagrama #04 • Turbinas Radiais</span>
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-2">Turbinas de Reserva & Taxa de Poupança</h3>
+                            <div id="diag04" class="bg-slate-950 rounded-xl p-3 flex items-center justify-center min-h-[250px]"></div>
+                        </div>
+
+                        <!-- #05 Torres Espelhadas de Fluxo -->
+                        <div class="app-card p-5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5500]">Diagrama #05 • Torres Espelhadas</span>
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-2">Torres de Saldo Disponível vs Compromissos</h3>
+                            <div id="diag05" class="bg-slate-950 rounded-xl p-3 flex items-center justify-center min-h-[250px]"></div>
+                        </div>
+
+                        <!-- #06 Constelação Orbital de Ticket Médio -->
+                        <div class="app-card p-5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5500]">Diagrama #06 • Constelação Orbital</span>
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-2">Constelação de Ticket Médio por Categoria</h3>
+                            <div id="diag06" class="bg-slate-950 rounded-xl p-3 flex items-center justify-center min-h-[250px]"></div>
+                        </div>
+
+                        <!-- #07 Espectro de Amplitude (Candlestick) -->
+                        <div class="app-card p-5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5500]">Diagrama #07 • Espectro Candlestick</span>
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-2">Amplitude de Liquidez por Conta</h3>
+                            <div id="diag07" class="bg-slate-950 rounded-xl p-3 flex items-center justify-center min-h-[250px]"></div>
+                        </div>
+
+                        <!-- #08 Reator Cônico de Retenção -->
+                        <div class="app-card p-5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5500]">Diagrama #08 • Reator Cônico</span>
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-2">Reator de Retenção da Renda Líquida</h3>
+                            <div id="diag08" class="bg-slate-950 rounded-xl p-3 flex items-center justify-center min-h-[250px]"></div>
+                        </div>
+
+                        <!-- #09 Onda de Liquidez (Spline Telemetry) -->
+                        <div class="app-card p-5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5500]">Diagrama #09 • Onda Spline</span>
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-2">Curva de Projeção de Liquidez</h3>
+                            <div id="diag09" class="bg-slate-950 rounded-xl p-3 flex items-center justify-center min-h-[250px]"></div>
+                        </div>
+
+                        <!-- #10 Órbitas Concêntricas de Amortização -->
+                        <div class="app-card p-5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5500]">Diagrama #10 • Órbitas Concêntricas</span>
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-2">Sincronia de Metas & Quitação de Dívidas</h3>
+                            <div id="diag10" class="bg-slate-950 rounded-xl p-3 flex items-center justify-center min-h-[250px]"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 3. CONTAS E CAIXAS ==================== -->
+                <section id="sec-accounts" class="app-section hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-slate-900">Contas Bancárias & Caixas Físicas</h2>
+                            <p class="text-xs text-slate-500">Gerencie suas contas correntes, carteiras digitais e caixinhas de metas.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="button" id="btnOpenNewAccount" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                                + Nova Conta / Caixa
+                            </button>
+                            <button type="button" id="btnOpenNewGoalFromAcc" class="px-4 py-2 rounded-xl bg-[#FF5500] hover:bg-orange-600 text-white text-xs font-bold transition">
+                                + Nova Meta / Caixinha
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-800 mb-3">Contas & Carteiras Ativas</h3>
+                        <div id="accountsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-800 mb-3">Caixinhas & Metas Vinculadas</h3>
+                        <div id="goalsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    </div>
+                </section>
+
+                <!-- ==================== 4. PLANEJAMENTO DE GASTOS ==================== -->
+                <section id="sec-planning" class="app-section hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-slate-900">Planejamento de Gastos</h2>
+                            <p class="text-xs text-slate-500">Controle unificado de Gastos Recorrentes Fixos Mensais e Planejamento de Gastos Eventuais.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" data-new-plan="fixed" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                                + Gasto Recorrente Fixo
+                            </button>
+                            <button type="button" data-new-plan="eventual" class="px-3.5 py-2 rounded-xl bg-[#FF5500] hover:bg-orange-600 text-white text-xs font-bold transition">
+                                + Gasto Eventual
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filtros de Subcategoria -->
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" data-plan-filter="all" class="plan-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-[#FF5500] text-white transition">
+                            Todos os Planejamentos
+                        </button>
+                        <button type="button" data-plan-filter="fixed" class="plan-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-[#F1F5F9] border border-[#CBD5E1] text-slate-700 hover:bg-white transition">
+                            Gastos Recorrentes Fixos Mensais
+                        </button>
+                        <button type="button" data-plan-filter="eventual" class="plan-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-[#F1F5F9] border border-[#CBD5E1] text-slate-700 hover:bg-white transition">
+                            Planejamento de Gastos Eventuais
+                        </button>
+                    </div>
+
+                    <div id="planningGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </section>
+
+                <!-- ==================== 5. EXTRATO ==================== -->
+                <section id="sec-extract" class="app-section hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-slate-900">Extrato de Movimentações</h2>
+                            <p class="text-xs text-slate-500">Histórico cronológico completo com data e hora exata (HH:MM) de cada lançamento.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="button" data-open-tx="income" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                                + Receita
+                            </button>
+                            <button type="button" data-open-tx="expense" class="px-3.5 py-2 rounded-xl bg-[#FF5500] hover:bg-orange-600 text-white text-xs font-bold transition">
+                                + Despesa
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="app-card overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-[#CBD5E1] bg-slate-200/60 text-[11px] font-extrabold uppercase text-slate-600">
+                                        <th class="py-3 px-4">Data & Hora</th>
+                                        <th class="py-3 px-4">Descrição</th>
+                                        <th class="py-3 px-4">Categoria</th>
+                                        <th class="py-3 px-4">Conta / Caixa</th>
+                                        <th class="py-3 px-4 text-right">Valor</th>
+                                        <th class="py-3 px-4 text-center">Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="extractTableBody" class="divide-y divide-[#CBD5E1] text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 6. DÍVIDAS & CRÉDITOS A RECEBER ==================== -->
+                <section id="sec-debts" class="app-section hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-slate-900">Dívidas Passivas & Créditos A Receber</h2>
+                            <p class="text-xs text-slate-500">Controle de parcelas, juros (% ou R$), recorrência, quitação total e abono com Valor Manual e recálculo.</p>
+                        </div>
+                        <button type="button" id="btnOpenNewDebt" class="px-4 py-2 rounded-xl bg-[#FF5500] hover:bg-orange-600 text-white text-xs font-bold transition self-start sm:self-auto">
+                            + Novo Registro (Dívida / Crédito)
+                        </button>
+                    </div>
+
+                    <div id="debtsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+                </section>
+
+                <!-- ==================== 7. CONFIGURAÇÕES & MAPA MENTAL ==================== -->
+                <section id="sec-settings" class="app-section hidden space-y-6">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900">Configurações & Mapa Mental Hierárquico</h2>
+                        <p class="text-xs text-slate-500">Gerencie categorias personalizadas e visualize toda a arquitetura financeira conectada.</p>
+                    </div>
+
+                    <!-- Gerenciador de Categorias -->
+                    <div class="app-card p-5">
+                        <h3 class="text-sm font-extrabold text-slate-900 mb-3">Categorias do Sistema</h3>
+                        <form id="categoryForm" class="flex flex-col sm:flex-row gap-2 mb-4">
+                            <input type="text" id="newCategoryName" required placeholder="Nome da nova categoria..." class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-xs focus:outline-none focus:border-[#FF5500]">
+                            <select id="newCategoryType" class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold">
+                                <option value="expense">Despesa</option>
+                                <option value="income">Receita</option>
+                            </select>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                                Adicionar
+                            </button>
+                        </form>
+                        <div id="categoriesGrid" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <!-- Mapa Mental Hierárquico Compacto & Totalmente Conectado -->
+                    <div class="app-card p-4 sm:p-6">
+                        <div class="mb-4">
+                            <h3 class="text-sm font-extrabold text-slate-900">Mapa Mental Hierárquico (Visão Completa)</h3>
+                            <p class="text-[11px] text-slate-500">Arquitetura estruturada entre Titular, Contas/Caixas, Compromissos, Dívidas e Metas.</p>
+                        </div>
+                        <div id="mindMapContainer" class="w-full"></div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== MODAIS DO SISTEMA ==================== -->
+
+    <!-- Modal 1: Nova Receita / Despesa (com Data e Hora HH:MM) -->
+    <div id="modalTransaction" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="app-card w-full max-w-md p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="txModalTitle" class="text-base font-extrabold text-slate-900">Registrar Movimentação</h3>
+                <button type="button" data-close-modal="modalTransaction" class="text-slate-500 hover:text-slate-900 font-bold text-sm">✕</button>
+            </div>
+            <form id="transactionForm" class="space-y-3.5">
+                <input type="hidden" id="txType" value="expense">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Descrição</label>
+                    <input type="text" id="txTitle" required placeholder="Ex: Supermercado, Salário, Freela..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Valor (R$)</label>
+                        <input type="number" step="0.01" min="0.01" id="txAmount" required placeholder="0,00" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Conta / Caixa</label>
+                        <select id="txAccount" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs"></select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Categoria</label>
+                        <select id="txCategory" required class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-xs"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Data</label>
+                        <input type="date" id="txDate" required class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Hora (Auto/Manual)</label>
+                        <input type="time" id="txTime" required class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" data-close-modal="modalTransaction" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-[#FF5500] hover:bg-orange-600 text-white text-xs font-bold">Salvar no Extrato</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: Nova Conta / Caixa Física -->
+    <div id="modalAccount" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="app-card w-full max-w-md p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-extrabold text-slate-900">Nova Conta Bancária ou Caixa</h3>
+                <button type="button" data-close-modal="modalAccount" class="text-slate-500 hover:text-slate-900 font-bold text-sm">✕</button>
+            </div>
+            <form id="accountForm" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nome da Conta / Caixa</label>
+                    <input type="text" id="accName" required placeholder="Ex: Nubank, Cofre Físico, Itaú..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tipo</label>
+                        <select id="accType" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                            <option value="bank">Conta Bancária</option>
+                            <option value="cash">Caixa Física / Espécie</option>
+                            <option value="wallet">Carteira Digital</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Saldo Inicial (R$)</label>
+                        <input type="number" step="0.01" id="accBalance" required value="0.00" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" data-close-modal="modalAccount" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Criar Conta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 3: Nova Caixinha / Meta -->
+    <div id="modalGoal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="app-card w-full max-w-md p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-extrabold text-slate-900">Nova Caixinha / Meta</h3>
+                <button type="button" data-close-modal="modalGoal" class="text-slate-500 hover:text-slate-900 font-bold text-sm">✕</button>
+            </div>
+            <form id="goalForm" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Objetivo da Caixinha</label>
+                    <input type="text" id="goalTitle" required placeholder="Ex: Reserva de Emergência, Viagem..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Valor Alvo (R$)</label>
+                        <input type="number" step="0.01" min="1" id="goalTarget" required placeholder="5000,00" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Valor Guardado Atual (R$)</label>
+                        <input type="number" step="0.01" min="0" id="goalCurrent" required value="0.00" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Conta / Caixa Vinculada</label>
+                    <select id="goalAccount" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs"></select>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" data-close-modal="modalGoal" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-[#FF5500] text-white text-xs font-bold">Salvar Caixinha</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 4: Novo Planejamento de Gasto (Fixo Mensal ou Eventual) -->
+    <div id="modalPlan" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="app-card w-full max-w-md p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-extrabold text-slate-900">Novo Planejamento de Gasto</h3>
+                <button type="button" data-close-modal="modalPlan" class="text-slate-500 hover:text-slate-900 font-bold text-sm">✕</button>
+            </div>
+            <form id="planForm" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Modalidade de Planejamento</label>
+                    <select id="planKind" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold">
+                        <option value="fixed">Gasto Recorrente Fixo Mensal</option>
+                        <option value="eventual">Planejamento de Gasto Eventual</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Descrição do Gasto</label>
+                    <input type="text" id="planTitle" required placeholder="Ex: Aluguel, Internet, Manutenção Carro..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Valor Previsto (R$)</label>
+                        <input type="number" step="0.01" min="0.01" id="planAmount" required placeholder="0,00" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Dia Vencimento / Data</label>
+                        <input type="date" id="planDueDate" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Ciclo de Renovação</label>
+                        <select id="planCycle" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                            <option value="monthly">Mensal (Dia 1º 00:00 — Último 23:59)</option>
+                            <option value="weekly">Semanal (Seg 00:00 — Dom 23:59)</option>
+                            <option value="daily">Diário (00:00 — 23:59)</option>
+                            <option value="once">Único (Eventual)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Conta Vinculada</label>
+                        <select id="planAccount" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs"></select>
+                    </div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" data-close-modal="modalPlan" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-[#FF5500] text-white text-xs font-bold">Salvar Planejamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 5: Nova Dívida Passiva ou Crédito A Receber -->
+    <div id="modalDebt" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="app-card w-full max-w-lg p-6 my-8">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-extrabold text-slate-900">Cadastrar Dívida ou Crédito A Receber</h3>
+                <button type="button" data-close-modal="modalDebt" class="text-slate-500 hover:text-slate-900 font-bold text-sm">✕</button>
+            </div>
+            <form id="debtForm" class="space-y-3.5">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Natureza</label>
+                        <select id="debtType" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold">
+                            <option value="payable">Dívida Passiva (Eu Devo)</option>
+                            <option value="receivable">Crédito A Receber (Me Devem)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Pessoa / Instituição</label>
+                        <input type="text" id="debtPerson" required placeholder="Ex: Banco XP, João Silva..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Descrição</label>
+                    <input type="text" id="debtTitle" required placeholder="Ex: Empréstimo Equipamento, Venda Notebook..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Valor Principal (R$)</label>
+                        <input type="number" step="0.01" min="1" id="debtPrincipal" required placeholder="1000,00" class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Juros</label>
+                        <select id="debtInterestType" class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                            <option value="percent">Porcentagem (%)</option>
+                            <option value="fixed">Valor Fixo (R$)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Juros (% ou R$)</label>
+                        <input type="number" step="0.01" min="0" id="debtInterestValue" value="0" class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nº Parcelas</label>
+                        <input type="number" min="1" max="120" id="debtInstallmentsTotal" value="1" required class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Recorrência</label>
+                        <select id="debtFrequency" class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                            <option value="monthly">Mensal</option>
+                            <option value="weekly">Semanal</option>
+                            <option value="daily">Diária</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Conta Vinculada</label>
+                        <select id="debtAccount" required class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-xs"></select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Próximo Vencimento</label>
+                        <input type="date" id="debtNextDate" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Data Final Prevista</label>
+                        <input type="date" id="debtEndDate" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                </div>
+
+                <!-- Checklist Dias da Semana -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Dias Preferenciais de Cobrança / Pagamento</label>
+                    <div class="flex flex-wrap gap-1.5 text-[11px]">
+                        <label class="px-2 py-1 rounded-lg bg-white border border-slate-300 flex items-center gap-1 cursor-pointer"><input type="checkbox" name="debtDays" value="Seg" checked> Seg</label>
+                        <label class="px-2 py-1 rounded-lg bg-white border border-slate-300 flex items-center gap-1 cursor-pointer"><input type="checkbox" name="debtDays" value="Ter"> Ter</label>
+                        <label class="px-2 py-1 rounded-lg bg-white border border-slate-300 flex items-center gap-1 cursor-pointer"><input type="checkbox" name="debtDays" value="Qua"> Qua</label>
+                        <label class="px-2 py-1 rounded-lg bg-white border border-slate-300 flex items-center gap-1 cursor-pointer"><input type="checkbox" name="debtDays" value="Qui"> Qui</label>
+                        <label class="px-2 py-1 rounded-lg bg-white border border-slate-300 flex items-center gap-1 cursor-pointer"><input type="checkbox" name="debtDays" value="Sex" checked> Sex</label>
+                        <label class="px-2 py-1 rounded-lg bg-white border border-slate-300 flex items-center gap-1 cursor-pointer"><input type="checkbox" name="debtDays" value="Sáb"> Sáb</label>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" data-close-modal="modalDebt" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-[#FF5500] text-white text-xs font-bold">Salvar Registro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 6: Valor Manual (Abono Parcial + Pergunta Interativa de Recálculo / Reagendamento) -->
+    <div id="modalManualDebtPayment" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="app-card w-full max-w-md p-6 my-8">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-extrabold text-slate-900">Registrar Valor Manual (Abono Parcial)</h3>
+                <button type="button" data-close-modal="modalManualDebtPayment" class="text-slate-500 hover:text-slate-900 font-bold text-sm">✕</button>
+            </div>
+            <div class="app-subcard p-3 mb-4 text-xs">
+                <p id="manualDebtLabel" class="font-extrabold text-slate-900"></p>
+                <p class="text-slate-600 mt-0.5">Saldo restante atual: <strong id="manualDebtRemainingText" class="text-[#FF5500]">R$ 0,00</strong></p>
+            </div>
+
+            <form id="manualDebtForm" class="space-y-3.5">
+                <input type="hidden" id="manualDebtId">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Valor Manual (R$)</label>
+                        <input type="number" step="0.01" min="0.01" id="manualPayAmount" required placeholder="0,00" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Hora do Registro</label>
+                        <input type="time" id="manualPayTime" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs">
+                    </div>
+                </div>
+
+                <!-- Pergunta Obrigatória: Manter igual ou Recalcular/Reagendar? -->
+                <div class="app-subcard p-3.5 space-y-2.5">
+                    <p class="text-xs font-extrabold text-slate-800">Deseja recalcular as parcelas ou reagendar as datas futuras?</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="p-2 rounded-lg bg-white border border-slate-300 flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                            <input type="radio" name="recalcChoice" value="no" checked> Não (Manter igual)
+                        </label>
+                        <label class="p-2 rounded-lg bg-white border border-slate-300 flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                            <input type="radio" name="recalcChoice" value="yes"> Sim (Recalcular)
+                        </label>
+                    </div>
+
+                    <!-- Painel Condicional de Recálculo e Reagendamento -->
+                    <div id="recalcOptionsBox" class="hidden pt-2 border-t border-slate-200 space-y-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Novo Nº de Parcelas Restantes</label>
+                            <input type="number" min="1" max="120" id="recalcNewInstallments" class="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Nova Data Próx. Parcela</label>
+                                <input type="date" id="recalcNextDate" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Nova Data Final</label>
+                                <input type="date" id="recalcEndDate" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" data-close-modal="modalManualDebtPayment" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Confirmar Abono</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast de Notificação (Sem alert() e sem emojis) -->
+    <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-[#FF5500] text-xs font-semibold flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-[#FF5500] inline-block"></span>
+        <span id="toastMessage">Ação concluída com sucesso.</span>
+    </div>
+
+    <!-- ==================== SCRIPT MÓDULO OFICIAL (FIREBASE v11 + LÓGICA COMPLETA) ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+        import {
+            getAuth,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            updateProfile,
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc
+        } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+        // Credenciais Oficiais do Projeto Firebase (gestor-financieiro)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDZmnUIdCMNJvZq6vYWfoEfuoPTdIqgRTY",
+            authDomain: "gestor-financieiro.firebaseapp.com",
+            projectId: "gestor-financieiro",
+            storageBucket: "gestor-financieiro.firebasestorage.app",
+            messagingSenderId: "780575216666",
+            appId: "1:780575216666:web:7d0ef02a3680db829feda3"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // ==================== ESTADO GLOBAL DA APLICAÇÃO ====================
+        let isTestMode = false;
+        let currentUser = null;
+        let currentSection = "dashboard";
+        let currentPlanFilter = "all";
+
+        // Estrutura limpa padrão para novos usuários (100% zerada)
+        function createEmptyUserData() {
+            return {
+                accounts: [],
+                goals: [],
+                commitments: [],
+                transactions: [],
+                debts: [],
+                categories: []
+            };
+        }
+
+        let appState = createEmptyUserData();
+
+        // ==================== UTILITÁRIOS ====================
+        const fmtBRL = (val) => Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+        function getTodayStr() {
+            const d = new Date();
+            return d.toISOString().split("T")[0];
+        }
+
+        function getCurrentTimeStr() {
+            const d = new Date();
+            return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById("toastBanner");
+            const text = document.getElementById("toastMessage");
+            text.textContent = msg;
+            toast.classList.remove("hidden");
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => toast.classList.add("hidden"), 3400);
+        }
+
+        function showAuthFeedback(msg, isError = true) {
+            const box = document.getElementById("authFeedback");
+            box.textContent = msg;
+            box.classList.remove("hidden", "bg-rose-50", "border-rose-200", "text-rose-700", "bg-emerald-50", "border-emerald-200", "text-emerald-700");
+            if (isError) {
+                box.classList.add("bg-rose-50", "border-rose-200", "text-rose-700");
+            } else {
+                box.classList.add("bg-emerald-50", "border-emerald-200", "text-emerald-700");
+            }
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.remove("hidden");
+                el.classList.add("flex");
+            }
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.add("hidden");
+                el.classList.remove("flex");
+            }
+        }
+
+        // ==================== SINCRONIZAÇÃO FIRESTORE ====================
+        async function persistState() {
+            if (isTestMode || !currentUser) return;
+            const syncEl = document.getElementById("syncStatusText");
+            try {
+                syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span> Salvando no Firestore...`;
+                syncEl.className = "text-[10px] text-amber-600 font-semibold flex items-center gap-1.5";
+                await setDoc(doc(db, "users", currentUser.uid), appState, { merge: true });
+                syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Sincronizado (Cloud)`;
+                syncEl.className = "text-[10px] text-emerald-600 font-semibold flex items-center gap-1.5";
+            } catch (err) {
+                console.error("Erro ao sincronizar Firestore:", err);
+                syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block"></span> Erro de sincronização`;
+                syncEl.className = "text-[10px] text-rose-600 font-semibold flex items-center gap-1.5";
+                showToast("Aviso: Verifique as regras do Firestore.");
+            }
+        }
+
+        async function loadOfficialUserData(user) {
+            isTestMode = false;
+            currentUser = user;
+            document.getElementById("envBadge").textContent = "Firebase Oficial";
+            document.getElementById("envBadge").className = "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+            document.getElementById("currentUserName").textContent = user.displayName || user.email;
+
+            try {
+                const userRef = doc(db, "users", user.uid);
+                const snap = await getDoc(userRef);
+                if (snap.exists()) {
+                    const data = snap.data();
+                    appState = {
+                        accounts: Array.isArray(data.accounts) ? data.accounts : [],
+                        goals: Array.isArray(data.goals) ? data.goals : [],
+                        commitments: Array.isArray(data.commitments) ? data.commitments : [],
+                        transactions: Array.isArray(data.transactions) ? data.transactions : [],
+                        debts: Array.isArray(data.debts) ? data.debts : [],
+                        categories: Array.isArray(data.categories) ? data.categories : []
+                    };
+                } else {
+                    // Novo usuário: inicializa documento 100% zerado no Firestore
+                    appState = createEmptyUserData();
+                    await setDoc(userRef, appState);
+                }
+            } catch (err) {
+                console.error("Erro ao carregar documento do usuário:", err);
+                appState = createEmptyUserData();
+            }
+
+            enterMainInterface();
+        }
+
+        // ==================== MODO DE TESTE (DADOS FICTÍCIOS) ====================
+        function enterTestMode() {
+            isTestMode = true;
+            currentUser = { uid: "demo-user", displayName: "Usuário Demonstração", email: "teste@financontrol.app" };
+            document.getElementById("envBadge").textContent = "Modo Teste";
+            document.getElementById("envBadge").className = "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-100 text-[#FF5500]";
+            document.getElementById("currentUserName").textContent = "Usuário Demonstração";
+            document.getElementById("syncStatusText").innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Ambiente Local de Teste`;
+
+            const today = getTodayStr();
+            appState = {
+                accounts: [
+                    { id: "acc1", name: "Nubank Conta", type: "bank", balance: 4850.00 },
+                    { id: "acc2", name: "Itaú Principal", type: "bank", balance: 6200.00 },
+                    { id: "acc3", name: "Cofre Caixa Física", type: "cash", balance: 1450.00 }
+                ],
+                goals: [
+                    { id: "g1", title: "Reserva de Emergência", target: 15000, current: 9200, accountId: "acc2" },
+                    { id: "g2", title: "Viagem Internacional", target: 8000, current: 3400, accountId: "acc1" },
+                    { id: "g3", title: "Fundo Equipamentos", target: 4000, current: 2800, accountId: "acc3" }
+                ],
+                commitments: [
+                    { id: "c1", kind: "fixed", title: "Aluguel & Condomínio", amount: 1850.00, dueDate: today, cycle: "monthly", paid: false, accountId: "acc2" },
+                    { id: "c2", kind: "fixed", title: "Internet Fibra 600MB", amount: 119.90, dueDate: today, cycle: "monthly", paid: true, accountId: "acc1" },
+                    { id: "c3", kind: "fixed", title: "Alimentação Semanal", amount: 350.00, dueDate: today, cycle: "weekly", paid: false, accountId: "acc3" },
+                    { id: "c4", kind: "eventual", title: "Revisão Preventiva Carro", amount: 680.00, dueDate: today, cycle: "once", paid: false, accountId: "acc1" }
+                ],
+                transactions: [
+                    { id: "t1", type: "income", title: "Salário Mensal", amount: 7500.00, category: "Salário", accountId: "acc2", date: today, time: "08:30" },
+                    { id: "t2", type: "income", title: "Consultoria Projeto Web", amount: 1800.00, category: "Freelance", accountId: "acc1", date: today, time: "11:15" },
+                    { id: "t3", type: "expense", title: "Supermercado Central", amount: 420.50, category: "Alimentação", accountId: "acc1", date: today, time: "14:40" },
+                    { id: "t4", type: "expense", title: "Combustível Posto", amount: 180.00, category: "Transporte", accountId: "acc3", date: today, time: "17:20" },
+                    { id: "t5", type: "expense", title: "Internet Fibra 600MB", amount: 119.90, category: "Moradia", accountId: "acc1", date: today, time: "09:05" }
+                ],
+                debts: [
+                    {
+                        id: "d1",
+                        type: "payable",
+                        person: "Banco Santander",
+                        title: "Financiamento Notebook Pro",
+                        principal: 3600.00,
+                        interestType: "percent",
+                        interestValue: 5,
+                        totalAmount: 3780.00,
+                        paidAmount: 1260.00,
+                        installmentsTotal: 6,
+                        installmentsPaid: 2,
+                        frequency: "monthly",
+                        nextDate: today,
+                        endDate: "2027-03-27",
+                        days: ["Seg", "Sex"],
+                        accountId: "acc2"
+                    },
+                    {
+                        id: "d2",
+                        type: "receivable",
+                        person: "Marcos Oliveira",
+                        title: "Venda Câmera Fotográfica",
+                        principal: 2400.00,
+                        interestType: "fixed",
+                        interestValue: 100.00,
+                        totalAmount: 2500.00,
+                        paidAmount: 1000.00,
+                        installmentsTotal: 5,
+                        installmentsPaid: 2,
+                        frequency: "monthly",
+                        nextDate: today,
+                        endDate: "2027-02-27",
+                        days: ["Qua", "Sex"],
+                        accountId: "acc1"
+                    }
+                ],
+                categories: [
+                    { name: "Alimentação", type: "expense" },
+                    { name: "Moradia", type: "expense" },
+                    { name: "Transporte", type: "expense" },
+                    { name: "Saúde & Lazer", type: "expense" },
+                    { name: "Salário", type: "income" },
+                    { name: "Freelance", type: "income" }
+                ]
+            };
+
+            enterMainInterface();
+            showToast("Modo de Teste carregado com sucesso!");
+        }
+
+        function enterMainInterface() {
+            document.getElementById("authScreen").classList.add("hidden");
+            document.getElementById("mainApp").classList.remove("hidden");
+            switchSection("dashboard");
+            refreshAllUI();
+        }
+
+        // ==================== CÁLCULOS & MÉTRICAS ====================
+        function calculateMetrics() {
+            const totalBalance = appState.accounts.reduce((acc, a) => acc + Number(a.balance || 0), 0);
+            const monthIncome = appState.transactions
+                .filter(t => t.type === "income")
+                .reduce((acc, t) => acc + Number(t.amount || 0), 0);
+            const monthExpense = appState.transactions
+                .filter(t => t.type === "expense")
+                .reduce((acc, t) => acc + Number(t.amount || 0), 0);
+            const pendingPlans = appState.commitments
+                .filter(c => !c.paid)
+                .reduce((acc, c) => acc + Number(c.amount || 0), 0);
+            const projectedFree = totalBalance - pendingPlans;
+
+            return { totalBalance, monthIncome, monthExpense, pendingPlans, projectedFree };
+        }
+
+        function getAccountName(id) {
+            const acc = appState.accounts.find(a => a.id === id);
+            return acc ? acc.name : "Sem conta";
+        }
+
+        // ==================== NAVEGAÇÃO ENTRE OS 7 MÓDULOS ====================
+        function switchSection(secName) {
+            currentSection = secName;
+
+            // Exibe o cabeçalho de ações rápidas EXCLUSIVAMENTE na aba Home (Dashboard)
+            const quickHeader = document.getElementById("dashboardQuickHeader");
+            if (secName === "dashboard") {
+                quickHeader.classList.remove("hidden");
+            } else {
+                quickHeader.classList.add("hidden");
+            }
+
+            // Alterna seções
+            document.querySelectorAll(".app-section").forEach(sec => sec.classList.add("hidden"));
+            const target = document.getElementById(`sec-${secName}`);
+            if (target) target.classList.remove("hidden");
+
+            // Atualiza botões da sidebar
+            document.querySelectorAll(".nav-btn").forEach(btn => {
+                if (btn.dataset.nav === secName) {
+                    btn.className = "nav-btn active flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-[#FF5500] text-white shadow-sm transition text-left";
+                } else {
+                    btn.className = "nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-white transition text-left";
+                }
+            });
+
+            // Fecha menu mobile após selecionar
+            if (window.innerWidth < 1024) {
+                document.getElementById("sidebarNav").classList.add("hidden");
+            }
+
+            refreshAllUI();
+        }
+
+        // ==================== RENDERIZAÇÃO: 1. DASHBOARD ====================
+        function renderDashboard() {
+            const m = calculateMetrics();
+            document.getElementById("kpiTotalBalance").textContent = fmtBRL(m.totalBalance);
+            document.getElementById("kpiMonthIncome").textContent = fmtBRL(m.monthIncome);
+            document.getElementById("kpiMonthExpense").textContent = fmtBRL(m.monthExpense);
+            document.getElementById("kpiProjectedFree").textContent = fmtBRL(m.projectedFree);
+
+            // Atualiza janelas dos Ciclos de Fechamento
+            const now = new Date();
+            const dayOfWeek = now.getDay(); // 0 = Dom, 1 = Seg
+            const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+            const monday = new Date(now);
+            monday.setDate(now.getDate() + diffToMon);
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+
+            const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+            document.getElementById("cycleDailyInfo").textContent = `Janela ativa hoje: ${now.toLocaleDateString("pt-BR")} (00:00 às 23:59)`;
+            document.getElementById("cycleWeeklyInfo").textContent = `Semana: ${monday.toLocaleDateString("pt-BR")} 00:00 até ${sunday.toLocaleDateString("pt-BR")} 23:59`;
+            document.getElementById("cycleMonthlyInfo").textContent = `Mês atual: 01/${String(now.getMonth() + 1).padStart(2, "0")} 00:00 até ${lastDayOfMonth}/${String(now.getMonth() + 1).padStart(2, "0")} 23:59`;
+
+            // Gráfico Horizontal 1: Fluxo Receitas vs Despesas
+            const maxFlow = Math.max(m.monthIncome, m.monthExpense, 1);
+            const incPct = Math.round((m.monthIncome / maxFlow) * 100);
+            const expPct = Math.round((m.monthExpense / maxFlow) * 100);
+            document.getElementById("homeChartFlow").innerHTML = `
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                        <span class="text-emerald-700">Receitas Acumuladas</span>
+                        <span>${fmtBRL(m.monthIncome)}</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                        <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width:${incPct}%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                        <span class="text-rose-700">Despesas Efetuadas</span>
+                        <span>${fmtBRL(m.monthExpense)}</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                        <div class="h-full bg-[#FF5500] rounded-full transition-all duration-500" style="width:${expPct}%"></div>
+                    </div>
+                </div>
+            `;
+
+            // Gráfico Horizontal 2: Distribuição por Contas
+            const accContainer = document.getElementById("homeChartAccounts");
+            if (appState.accounts.length === 0) {
+                accContainer.innerHTML = `<p class="text-xs text-slate-500 py-4">Nenhuma conta cadastrada ainda.</p>`;
+            } else {
+                const posTotal = appState.accounts.reduce((s, a) => s + Math.max(0, Number(a.balance)), 0) || 1;
+                accContainer.innerHTML = appState.accounts.map(acc => {
+                    const pct = Math.max(0, Math.round((Number(acc.balance) / posTotal) * 100));
+                    return `
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span class="text-slate-800">${acc.name}</span>
+                                <span class="text-slate-600">${fmtBRL(acc.balance)} (${pct}%)</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div class="h-full bg-slate-900 rounded-full transition-all duration-500" style="width:${pct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            // Metas em Caixas Físicas (Card Largo)
+            const goalsContainer = document.getElementById("homeGoalsGrid");
+            if (appState.goals.length === 0) {
+                goalsContainer.innerHTML = `<p class="text-xs text-slate-500 col-span-full py-3">Nenhuma caixinha criada. Clique em "+ Nova Caixinha" acima para começar.</p>`;
+            } else {
+                goalsContainer.innerHTML = appState.goals.map(g => {
+                    const pct = Math.min(100, Math.round((Number(g.current) / Math.max(1, Number(g.target))) * 100));
+                    return `
+                        <div class="app-subcard p-4">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-extrabold text-slate-900">${g.title}</span>
+                                <span class="text-xs font-extrabold text-[#FF5500]">${pct}%</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mb-2">Caixa: ${getAccountName(g.accountId)}</p>
+                            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden mb-2">
+                                <div class="h-full bg-gradient-to-r from-[#FF5500] to-orange-500 rounded-full" style="width:${pct}%"></div>
+                            </div>
+                            <div class="flex justify-between text-[11px] font-bold text-slate-700">
+                                <span>${fmtBRL(g.current)}</span>
+                                <span class="text-slate-400">Meta: ${fmtBRL(g.target)}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+        }
+
+        // ==================== RENDERIZAÇÃO: 2. ANALYTICS (10 DIAGRAMAS) ====================
+        function renderAnalytics() {
+            const m = calculateMetrics();
+
+            // Agrupa despesas por categoria
+            const catTotals = {};
+            appState.transactions.filter(t => t.type === "expense").forEach(t => {
+                catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount);
+            });
+            const catEntries = Object.entries(catTotals);
+            const fallbackCats = catEntries.length > 0 ? catEntries : [["Sem gastos", 0]];
+
+            // #01 Horizontal: Despesas por Categoria
+            const maxCat = Math.max(...fallbackCats.map(c => c[1]), 1);
+            document.getElementById("diag01").innerHTML = fallbackCats.map(([cat, val]) => {
+                const pct = Math.round((val / maxCat) * 100);
+                return `
+                    <div data-tip="${cat}: ${fmtBRL(val)} (${pct}% do maior grupo)" class="diag-tip cursor-pointer">
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span>${cat}</span>
+                            <span class="text-[#FF5500]">${fmtBRL(val)}</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-[#FF5500] to-amber-500 rounded-full" style="width:${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            // #02 Horizontal: Comprometimento da Renda
+            const fixedSum = appState.commitments.filter(c => c.kind === "fixed").reduce((s, c) => s + Number(c.amount), 0);
+            const eventSum = appState.commitments.filter(c => c.kind === "eventual").reduce((s, c) => s + Number(c.amount), 0);
+            const baseRef = Math.max(m.monthIncome, fixedSum + eventSum + Math.max(0, m.projectedFree), 1);
+            const items02 = [
+                { label: "Recorrentes Fixos", val: fixedSum, color: "bg-slate-900" },
+                { label: "Gastos Eventuais", val: eventSum, color: "bg-[#FF5500]" },
+                { label: "Saldo Livre Projetado", val: Math.max(0, m.projectedFree), color: "bg-emerald-500" }
+            ];
+            document.getElementById("diag02").innerHTML = items02.map(item => {
+                const pct = Math.min(100, Math.round((item.val / baseRef) * 100));
+                return `
+                    <div data-tip="${item.label}: ${fmtBRL(item.val)} (${pct}%)" class="diag-tip cursor-pointer">
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span>${item.label}</span>
+                            <span>${fmtBRL(item.val)} (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="h-full ${item.color} rounded-full" style="width:${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            // #03 Radar Poligonal Holográfico
+            const axes = fallbackCats.slice(0, 5);
+            while (axes.length < 5) axes.push([`Eixo ${axes.length + 1}`, 0]);
+            const cx = 130, cy = 115, rMax = 75;
+            const ptsOuter = [], ptsData = [], labelsSvg = [];
+            axes.forEach(([label, val], idx) => {
+                const ang = (Math.PI * 2 * idx) / 5 - Math.PI / 2;
+                const ox = cx + rMax * Math.cos(ang);
+                const oy = cy + rMax * Math.sin(ang);
+                ptsOuter.push(`${ox},${oy}`);
+                const ratio = Math.max(0.18, Math.min(1, val / maxCat));
+                const dx = cx + rMax * ratio * Math.cos(ang);
+                const dy = cy + rMax * ratio * Math.sin(ang);
+                ptsData.push(`${dx},${dy}`);
+                const lx = cx + (rMax + 22) * Math.cos(ang);
+                const ly = cy + (rMax + 16) * Math.sin(ang);
+                labelsSvg.push(`<text x="${lx}" y="${ly}" fill="#94A3B8" font-size="9" text-anchor="middle">${label.slice(0, 10)}</text>`);
+            });
+            document.getElementById("diag03").innerHTML = `
+                <svg viewBox="0 0 260 230" class="w-full max-w-[300px] h-auto">
+                    <polygon points="${ptsOuter.join(" ")}" fill="none" stroke="#06B6D4" stroke-width="1" stroke-dasharray="3 3" opacity="0.6"/>
+                    <polygon points="${ptsData.join(" ")}" fill="rgba(255,85,0,0.32)" stroke="#FF5500" stroke-width="2.5" class="neon-pulse"/>
+                    ${labelsSvg.join("")}
+                </svg>
+            `;
+
+            // #04 Turbinas Radiais de Telemetria
+            const savingsRate = m.monthIncome > 0 ? Math.max(0, Math.min(100, Math.round(((m.monthIncome - m.monthExpense) / m.monthIncome) * 100))) : 0;
+            const goalTotalTarget = appState.goals.reduce((s, g) => s + Number(g.target), 0);
+            const goalTotalCurr = appState.goals.reduce((s, g) => s + Number(g.current), 0);
+            const goalPct = goalTotalTarget > 0 ? Math.min(100, Math.round((goalTotalCurr / goalTotalTarget) * 100)) : 0;
+            const rCirc = 38, cCirc = 2 * Math.PI * rCirc;
+            document.getElementById("diag04").innerHTML = `
+                <svg viewBox="0 0 280 200" class="w-full max-w-[320px] h-auto">
+                    <g transform="translate(75,100)" class="diag-tip cursor-pointer" data-tip="Taxa de Poupança Mensal: ${savingsRate}%">
+                        <circle r="${rCirc}" fill="none" stroke="#1E293B" stroke-width="9"/>
+                        <circle r="${rCirc}" fill="none" stroke="#10B981" stroke-width="9" stroke-dasharray="${cCirc}" stroke-dashoffset="${cCirc * (1 - savingsRate / 100)}" transform="rotate(-90)" class="neon-pulse"/>
+                        <text y="4" fill="#FFFFFF" font-size="13" font-weight="bold" text-anchor="middle">${savingsRate}%</text>
+                        <text y="56" fill="#94A3B8" font-size="9" text-anchor="middle">Poupança Mês</text>
+                    </g>
+                    <g transform="translate(205,100)" class="diag-tip cursor-pointer" data-tip="Progresso Global das Caixinhas: ${goalPct}%">
+                        <circle r="${rCirc}" fill="none" stroke="#1E293B" stroke-width="9"/>
+                        <circle r="${rCirc}" fill="none" stroke="#FF5500" stroke-width="9" stroke-dasharray="${cCirc}" stroke-dashoffset="${cCirc * (1 - goalPct / 100)}" transform="rotate(-90)" class="neon-pulse"/>
+                        <text y="4" fill="#FFFFFF" font-size="13" font-weight="bold" text-anchor="middle">${goalPct}%</text>
+                        <text y="56" fill="#94A3B8" font-size="9" text-anchor="middle">Metas Caixas</text>
+                    </g>
+                </svg>
+            `;
+
+            // #05 Torres Espelhadas de Fluxo
+            const hTop = Math.min(75, Math.round((m.totalBalance / Math.max(m.totalBalance, m.pendingPlans, 1)) * 75));
+            const hBot = Math.min(75, Math.round((m.pendingPlans / Math.max(m.totalBalance, m.pendingPlans, 1)) * 75));
+            document.getElementById("diag05").innerHTML = `
+                <svg viewBox="0 0 280 200" class="w-full max-w-[320px] h-auto">
+                    <line x1="20" y1="100" x2="260" y2="100" stroke="#334155" stroke-width="1.5"/>
+                    <rect x="65" y="${100 - hTop}" width="44" height="${Math.max(8, hTop)}" rx="6" fill="#06B6D4" class="diag-tip cursor-pointer" data-tip="Saldo Disponível: ${fmtBRL(m.totalBalance)}"/>
+                    <text x="87" y="${92 - hTop}" fill="#22D3EE" font-size="9" text-anchor="middle">Disponível</text>
+                    <rect x="170" y="100" width="44" height="${Math.max(8, hBot)}" rx="6" fill="#FF5500" class="diag-tip cursor-pointer" data-tip="Compromissos Pendentes: ${fmtBRL(m.pendingPlans)}"/>
+                    <text x="192" y="${114 + hBot}" fill="#FB923C" font-size="9" text-anchor="middle">Compromissos</text>
+                </svg>
+            `;
+
+            // #06 Constelação Orbital de Ticket Médio
+            const orbs = fallbackCats.slice(0, 4).map(([cat, val], i) => {
+                const rad = Math.max(14, Math.min(34, Math.round((val / maxCat) * 32)));
+                const x = 55 + i * 58;
+                const y = i % 2 === 0 ? 85 : 120;
+                const colors = ["#FF5500", "#06B6D4", "#10B981", "#E879F9"];
+                return `
+                    <g class="diag-tip cursor-pointer" data-tip="${cat}: ${fmtBRL(val)}">
+                        <circle cx="${x}" cy="${y}" r="${rad}" fill="${colors[i % 4]}" fill-opacity="0.3" stroke="${colors[i % 4]}" stroke-width="2" class="neon-pulse"/>
+                        <text x="${x}" y="${y + 3}" fill="#FFFFFF" font-size="8" font-weight="bold" text-anchor="middle">${cat.slice(0, 7)}</text>
+                    </g>
+                `;
+            }).join("");
+            document.getElementById("diag06").innerHTML = `<svg viewBox="0 0 280 200" class="w-full max-w-[320px] h-auto">${orbs}</svg>`;
+
+            // #07 Espectro de Amplitude (Candlestick)
+            const accs = appState.accounts.length > 0 ? appState.accounts.slice(0, 4) : [{ name: "Conta", balance: 0 }];
+            const maxAcc = Math.max(...accs.map(a => Math.abs(Number(a.balance))), 1);
+            const candles = accs.map((a, i) => {
+                const x = 55 + i * 58;
+                const h = Math.max(16, Math.round((Math.abs(Number(a.balance)) / maxAcc) * 110));
+                const y = 150 - h;
+                return `
+                    <g class="diag-tip cursor-pointer" data-tip="${a.name}: ${fmtBRL(a.balance)}">
+                        <line x1="${x}" y1="${y - 12}" x2="${x}" y2="${162}" stroke="#94A3B8" stroke-width="1.5"/>
+                        <rect x="${x - 10}" y="${y}" width="20" height="${h}" rx="4" fill="#FF5500"/>
+                        <text x="${x}" y="182" fill="#94A3B8" font-size="8" text-anchor="middle">${a.name.slice(0, 8)}</text>
+                    </g>
+                `;
+            }).join("");
+            document.getElementById("diag07").innerHTML = `<svg viewBox="0 0 280 200" class="w-full max-w-[320px] h-auto">${candles}</svg>`;
+
+            // #08 Reator Cônico de Retenção
+            document.getElementById("diag08").innerHTML = `
+                <svg viewBox="0 0 280 200" class="w-full max-w-[320px] h-auto">
+                    <polygon points="40,35 240,35 210,75 70,75" fill="rgba(16,185,129,0.35)" stroke="#10B981" stroke-width="2" class="diag-tip cursor-pointer" data-tip="Receitas: ${fmtBRL(m.monthIncome)}"/>
+                    <text x="140" y="59" fill="#FFFFFF" font-size="10" font-weight="bold" text-anchor="middle">Entradas: ${fmtBRL(m.monthIncome)}</text>
+                    <polygon points="72,82 208,82 182,122 98,122" fill="rgba(255,85,0,0.35)" stroke="#FF5500" stroke-width="2" class="diag-tip cursor-pointer" data-tip="Despesas: ${fmtBRL(m.monthExpense)}"/>
+                    <text x="140" y="106" fill="#FFFFFF" font-size="10" font-weight="bold" text-anchor="middle">Saídas: ${fmtBRL(m.monthExpense)}</text>
+                    <polygon points="100,129 180,129 160,168 120,168" fill="rgba(6,182,212,0.4)" stroke="#06B6D4" stroke-width="2" class="diag-tip cursor-pointer" data-tip="Saldo Livre Projetado: ${fmtBRL(m.projectedFree)}"/>
+                    <text x="140" y="152" fill="#FFFFFF" font-size="9" font-weight="bold" text-anchor="middle">Livre: ${fmtBRL(m.projectedFree)}</text>
+                </svg>
+            `;
+
+            // #09 Onda de Liquidez (Spline Telemetry)
+            document.getElementById("diag09").innerHTML = `
+                <svg viewBox="0 0 280 200" class="w-full max-w-[320px] h-auto">
+                    <path d="M 20 140 Q 85 55, 145 110 T 260 65" fill="none" stroke="#06B6D4" stroke-width="3" class="neon-flow"/>
+                    <circle cx="20" cy="140" r="5" fill="#10B981" class="diag-tip cursor-pointer" data-tip="Saldo Atual: ${fmtBRL(m.totalBalance)}"/>
+                    <circle cx="145" cy="110" r="5" fill="#FF5500" class="diag-tip cursor-pointer" data-tip="Compromissos: ${fmtBRL(m.pendingPlans)}"/>
+                    <circle cx="260" cy="65" r="6" fill="#22D3EE" class="diag-tip cursor-pointer" data-tip="Projeção Livre: ${fmtBRL(m.projectedFree)}"/>
+                    <text x="140" y="182" fill="#94A3B8" font-size="9" text-anchor="middle">Trajetória: Atual → Compromissos → Saldo Livre</text>
+                </svg>
+            `;
+
+            // #10 Órbitas Concêntricas de Amortização
+            const debtTotal = appState.debts.reduce((s, d) => s + Number(d.totalAmount || 0), 0);
+            const debtPaid = appState.debts.reduce((s, d) => s + Number(d.paidAmount || 0), 0);
+            const debtPct = debtTotal > 0 ? Math.min(100, Math.round((debtPaid / debtTotal) * 100)) : 100;
+            document.getElementById("diag10").innerHTML = `
+                <svg viewBox="0 0 280 200" class="w-full max-w-[320px] h-auto">
+                    <g transform="translate(140,95)">
+                        <circle r="68" fill="none" stroke="#1E293B" stroke-width="7"/>
+                        <circle r="68" fill="none" stroke="#FF5500" stroke-width="7" stroke-dasharray="427" stroke-dashoffset="${427 * (1 - goalPct / 100)}" transform="rotate(-90)" class="diag-tip cursor-pointer" data-tip="Metas Caixas: ${goalPct}%"/>
+                        <circle r="48" fill="none" stroke="#1E293B" stroke-width="7"/>
+                        <circle r="48" fill="none" stroke="#06B6D4" stroke-width="7" stroke-dasharray="301" stroke-dashoffset="${301 * (1 - debtPct / 100)}" transform="rotate(-90)" class="diag-tip cursor-pointer" data-tip="Amortização Dívidas/Créditos: ${debtPct}%"/>
+                        <text y="4" fill="#FFFFFF" font-size="11" font-weight="bold" text-anchor="middle">${debtPct}%</text>
+                    </g>
+                    <text x="140" y="186" fill="#94A3B8" font-size="9" text-anchor="middle">Anel Externo: Metas (${goalPct}%) • Interno: Amortização (${debtPct}%)</text>
+                </svg>
+            `;
+
+            // Bind de Tooltips dos Diagramas
+            const tipEl = document.getElementById("analyticsTooltip");
+            document.querySelectorAll(".diag-tip").forEach(el => {
+                el.addEventListener("mousemove", (e) => {
+                    tipEl.textContent = el.dataset.tip;
+                    tipEl.style.left = `${e.clientX + 12}px`;
+                    tipEl.style.top = `${e.clientY + 12}px`;
+                    tipEl.classList.remove("hidden");
+                });
+                el.addEventListener("mouseleave", () => tipEl.classList.add("hidden"));
+            });
+        }
+
+        // ==================== RENDERIZAÇÃO: 3. CONTAS E CAIXAS ====================
+        function renderAccountsSection() {
+            const accGrid = document.getElementById("accountsGrid");
+            if (appState.accounts.length === 0) {
+                accGrid.innerHTML = `<div class="app-card p-5 col-span-full text-xs text-slate-500">Nenhuma conta cadastrada. Clique em "+ Nova Conta / Caixa".</div>`;
+            } else {
+                const typeLabels = { bank: "Conta Bancária", cash: "Caixa Física", wallet: "Carteira Digital" };
+                accGrid.innerHTML = appState.accounts.map(acc => `
+                    <div class="app-card p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">${typeLabels[acc.type] || "Conta"}</span>
+                                <button type="button" data-del-acc="${acc.id}" class="text-xs text-rose-600 hover:underline font-bold">Excluir</button>
+                            </div>
+                            <h4 class="text-base font-extrabold text-slate-900 mt-1">${acc.name}</h4>
+                            <p class="text-xl font-extrabold text-slate-900 mt-2">${fmtBRL(acc.balance)}</p>
+                        </div>
+                    </div>
+                `).join("");
+            }
+
+            const goalsGrid = document.getElementById("goalsGrid");
+            if (appState.goals.length === 0) {
+                goalsGrid.innerHTML = `<div class="app-card p-5 col-span-full text-xs text-slate-500">Nenhuma caixinha criada ainda.</div>`;
+            } else {
+                goalsGrid.innerHTML = appState.goals.map(g => {
+                    const pct = Math.min(100, Math.round((Number(g.current) / Math.max(1, Number(g.target))) * 100));
+                    return `
+                        <div class="app-card p-5 space-y-3">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <h4 class="text-sm font-extrabold text-slate-900">${g.title}</h4>
+                                    <p class="text-[11px] text-slate-500">Caixa: ${getAccountName(g.accountId)}</p>
+                                </div>
+                                <span class="text-xs font-extrabold text-[#FF5500]">${pct}%</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div class="h-full bg-[#FF5500] rounded-full" style="width:${pct}%"></div>
+                            </div>
+                            <div class="flex justify-between text-xs font-bold">
+                                <span>${fmtBRL(g.current)}</span>
+                                <span class="text-slate-500">Alvo: ${fmtBRL(g.target)}</span>
+                            </div>
+                            <div class="flex gap-2 pt-1">
+                                <button type="button" data-goal-deposit="${g.id}" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">+ Depositar R$ 100</button>
+                                <button type="button" data-del-goal="${g.id}" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-rose-600 text-[11px] font-bold">Excluir</button>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+        }
+
+        // ==================== RENDERIZAÇÃO: 4. PLANEJAMENTO DE GASTOS ====================
+        function renderPlanningSection() {
+            const list = appState.commitments.filter(c => currentPlanFilter === "all" || c.kind === currentPlanFilter);
+            const grid = document.getElementById("planningGrid");
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="app-card p-5 col-span-full text-xs text-slate-500">Nenhum item encontrado nesta categoria de planejamento.</div>`;
+                return;
+            }
+
+            const cycleMap = {
+                monthly: "Mensal (Dia 1º 00:00 — Último 23:59)",
+                weekly: "Semanal (Seg 00:00 — Dom 23:59)",
+                daily: "Diário (00:00 — 23:59)",
+                once: "Único (Eventual)"
+            };
+
+            grid.innerHTML = list.map(c => {
+                const badge = c.kind === "fixed"
+                    ? `<span class="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-bold">Recorrente Fixo Mensal</span>`
+                    : `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-[#FF5500] text-[10px] font-bold">Gasto Eventual</span>`;
+                return `
+                    <div class="app-card p-5 flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                ${badge}
+                                <span class="text-[11px] font-extrabold ${c.paid ? "text-emerald-600" : "text-amber-600"}">
+                                    ${c.paid ? "Pago" : "Pendente"}
+                                </span>
+                            </div>
+                            <h4 class="text-sm font-extrabold text-slate-900">${c.title}</h4>
+                            <p class="text-lg font-extrabold text-slate-900 mt-1">${fmtBRL(c.amount)}</p>
+                            <p class="text-[11px] text-slate-500 mt-1">Ciclo: ${cycleMap[c.cycle] || c.cycle}</p>
+                            <p class="text-[11px] text-slate-500">Vencimento: ${c.dueDate} | ${getAccountName(c.accountId)}</p>
+                        </div>
+                        <div class="flex gap-2 pt-2 border-t border-slate-200">
+                            ${!c.paid ? `<button type="button" data-pay-plan="${c.id}" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Dar Baixa / Pagar</button>` : `<span class="flex-1 py-2 text-center text-xs font-bold text-emerald-700 bg-emerald-50 rounded-xl">Liquidado no Ciclo</span>`}
+                            <button type="button" data-del-plan="${c.id}" class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-rose-600 text-xs font-bold">Excluir</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // ==================== RENDERIZAÇÃO: 5. EXTRATO ====================
+        function renderExtractSection() {
+            const tbody = document.getElementById("extractTableBody");
+            if (appState.transactions.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-6 px-4 text-center text-slate-500">Nenhuma movimentação registrada no extrato.</td></tr>`;
+                return;
+            }
+
+            const sorted = [...appState.transactions].sort((a, b) => {
+                const dtA = `${a.date}T${a.time || "00:00"}`;
+                const dtB = `${b.date}T${b.time || "00:00"}`;
+                return dtB.localeCompare(dtA);
+            });
+
+            tbody.innerHTML = sorted.map(t => {
+                const isInc = t.type === "income";
+                return `
+                    <tr class="hover:bg-white/70 transition">
+                        <td class="py-3 px-4 font-bold text-slate-700 whitespace-nowrap">${t.date} <span class="text-[#FF5500]">às ${t.time || "00:00"}</span></td>
+                        <td class="py-3 px-4 font-bold text-slate-900">${t.title}</td>
+                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">${t.category}</span></td>
+                        <td class="py-3 px-4 text-slate-600">${getAccountName(t.accountId)}</td>
+                        <td class="py-3 px-4 text-right font-extrabold ${isInc ? "text-emerald-600" : "text-rose-600"}">
+                            ${isInc ? "+" : "-"} ${fmtBRL(t.amount)}
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <button type="button" data-del-tx="${t.id}" class="text-rose-600 hover:underline font-bold">Excluir</button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        // ==================== RENDERIZAÇÃO: 6. DÍVIDAS & A RECEBER ====================
+        function renderDebtsSection() {
+            const grid = document.getElementById("debtsGrid");
+            if (appState.debts.length === 0) {
+                grid.innerHTML = `<div class="app-card p-5 col-span-full text-xs text-slate-500">Nenhuma dívida passiva ou crédito a receber cadastrado.</div>`;
+                return;
+            }
+
+            grid.innerHTML = appState.debts.map(d => {
+                const remaining = Math.max(0, Number(d.totalAmount) - Number(d.paidAmount));
+                const pct = Math.min(100, Math.round((Number(d.paidAmount) / Math.max(1, Number(d.totalAmount))) * 100));
+                const isPayable = d.type === "payable";
+                const remInstallments = Math.max(1, Number(d.installmentsTotal) - Number(d.installmentsPaid));
+                const nextInstallmentVal = remaining > 0 ? remaining / remInstallments : 0;
+                const interestLabel = d.interestType === "percent" ? `${d.interestValue}%` : fmtBRL(d.interestValue);
+
+                return `
+                    <div class="app-card p-5 space-y-3.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${isPayable ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"}">
+                                    ${isPayable ? "Dívida Passiva (Pagar)" : "Crédito A Receber"}
+                                </span>
+                                <h4 class="text-base font-extrabold text-slate-900 mt-1">${d.title}</h4>
+                                <p class="text-xs text-slate-600">Parte: <strong>${d.person}</strong> | Conta: ${getAccountName(d.accountId)}</p>
+                            </div>
+                            <button type="button" data-del-debt="${d.id}" class="text-xs text-rose-600 font-bold hover:underline">Excluir</button>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 app-subcard p-3 text-xs">
+                            <div>
+                                <span class="text-[10px] text-slate-500 block">Total c/ Juros (${interestLabel})</span>
+                                <strong class="text-slate-900">${fmtBRL(d.totalAmount)}</strong>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-500 block">Já Amortizado</span>
+                                <strong class="text-emerald-600">${fmtBRL(d.paidAmount)}</strong>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-500 block">Saldo Restante</span>
+                                <strong class="text-[#FF5500]">${fmtBRL(remaining)}</strong>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-[11px] font-bold mb-1">
+                                <span>Parcelas: ${d.installmentsPaid}/${d.installmentsTotal} (${d.frequency})</span>
+                                <span>${pct}% quitado</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-[#FF5500] to-emerald-500 rounded-full" style="width:${pct}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="text-[11px] text-slate-600 flex flex-wrap justify-between gap-2 pt-1 border-t border-slate-200">
+                            <span>Próx. Venc.: <strong>${d.nextDate}</strong></span>
+                            <span>Final: <strong>${d.endDate}</strong></span>
+                            <span>Dias: <strong>${(d.days || []).join(", ") || "Livre"}</strong></span>
+                        </div>
+
+                        ${remaining > 0 ? `
+                            <div class="grid grid-cols-3 gap-2 pt-1">
+                                <button type="button" data-pay-installment="${d.id}" class="py-2 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition">
+                                    1 Parcela (${fmtBRL(nextInstallmentVal)})
+                                </button>
+                                <button type="button" data-open-manual-debt="${d.id}" class="py-2 px-2 rounded-xl bg-[#FF5500] hover:bg-orange-600 text-white text-[11px] font-bold transition">
+                                    Valor Manual
+                                </button>
+                                <button type="button" data-settle-debt="${d.id}" class="py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">
+                                    Quitar Total
+                                </button>
+                            </div>
+                        ` : `
+                            <div class="p-2.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold text-center">
+                                Totalmente Liquidado
+                            </div>
+                        `}
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // ==================== RENDERIZAÇÃO: 7. CONFIGURAÇÕES & MAPA MENTAL ====================
+        function renderSettingsAndMindMap() {
+            const catGrid = document.getElementById("categoriesGrid");
+            if (appState.categories.length === 0) {
+                catGrid.innerHTML = `<span class="text-xs text-slate-500">Nenhuma categoria personalizada cadastrada.</span>`;
+            } else {
+                catGrid.innerHTML = appState.categories.map((c, idx) => `
+                    <span class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full ${c.type === "income" ? "bg-emerald-500" : "bg-[#FF5500]"} inline-block"></span>
+                        ${c.name}
+                        <button type="button" data-del-cat="${idx}" class="text-slate-400 hover:text-rose-600 font-extrabold">x</button>
+                    </span>
+                `).join("");
+            }
+
+            // Mapa Mental Hierárquico Responsivo (100% contido na área de visão, sem corte horizontal e com linhas contínuas)
+            const ownerName = currentUser ? (currentUser.displayName || currentUser.email) : "Titular";
+            const mmContainer = document.getElementById("mindMapContainer");
+
+            if (appState.accounts.length === 0) {
+                mmContainer.innerHTML = `
+                    <div class="flex flex-col items-center py-4">
+                        <div class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold shadow">Titular: ${ownerName}</div>
+                        <div class="w-0.5 h-5 bg-slate-400"></div>
+                        <div class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-500">Adicione contas/caixas para expandir a árvore hierárquica.</div>
+                    </div>
+                `;
+                return;
+            }
+
+            const totalCols = appState.accounts.length;
+            const columnsHtml = appState.accounts.map((acc, index) => {
+                const isFirst = index === 0;
+                const isLast = index === totalCols - 1;
+
+                // Barramento horizontal superior visível apenas em telas médias/grandes onde as colunas ficam lado a lado
+                let topBus = "";
+                if (totalCols > 1) {
+                    if (isFirst) {
+                        topBus = `<div class="hidden md:block w-1/2 ml-auto h-0.5 bg-slate-400"></div>`;
+                    } else if (isLast) {
+                        topBus = `<div class="hidden md:block w-1/2 mr-auto h-0.5 bg-slate-400"></div>`;
+                    } else {
+                        topBus = `<div class="hidden md:block w-full h-0.5 bg-slate-400"></div>`;
+                    }
+                }
+
+                // Coleta todos os itens vinculados à conta (Metas, Planejamentos, Dívidas/Créditos)
+                const linkedGoals = appState.goals
+                    .filter(g => g.accountId === acc.id)
+                    .map(g => ({ tag: "META", label: g.title, val: `${fmtBRL(g.current)} / ${fmtBRL(g.target)}`, badgeClass: "bg-orange-100 text-[#FF5500]" }));
+
+                const linkedPlans = appState.commitments
+                    .filter(c => c.accountId === acc.id)
+                    .map(c => ({ tag: c.kind === "fixed" ? "FIXO" : "EVENTUAL", label: c.title, val: fmtBRL(c.amount), badgeClass: "bg-slate-200 text-slate-800" }));
+
+                const linkedDebts = appState.debts
+                    .filter(d => d.accountId === acc.id)
+                    .map(d => ({ tag: d.type === "payable" ? "DÍVIDA" : "RECEBER", label: d.title, val: fmtBRL(Math.max(0, d.totalAmount - d.paidAmount)), badgeClass: d.type === "payable" ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700" }));
+
+                const children = [...linkedGoals, ...linkedPlans, ...linkedDebts];
+
+                const childrenHtml = children.length > 0 ? `
+                    <div class="w-full pt-2 pl-4 border-l-2 border-slate-400 ml-3 space-y-2">
+                        ${children.map(ch => `
+                            <div class="relative flex items-center">
+                                <span class="w-3 h-0.5 bg-slate-400 -ml-4 mr-1.5 flex-shrink-0"></span>
+                                <div class="flex-1 min-w-0 p-2 rounded-lg bg-white border border-slate-300 shadow-2xs">
+                                    <div class="flex items-center justify-between gap-1 mb-0.5">
+                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold ${ch.badgeClass}">${ch.tag}</span>
+                                        <span class="text-[10px] font-extrabold text-slate-700">${ch.val}</span>
+                                    </div>
+                                    <p class="text-[11px] font-bold text-slate-900 truncate">${ch.label}</p>
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+                ` : `
+                    <div class="w-full pt-2 pl-4 border-l-2 border-slate-300 ml-3">
+                        <p class="text-[10px] text-slate-400 italic">Sem itens vinculados</p>
+                    </div>
+                `;
+
+                return `
+                    <div class="flex flex-col items-center w-full md:flex-1 md:min-w-0">
+                        ${topBus}
+                        <div class="w-0.5 h-4 bg-slate-400"></div>
+                        <div class="w-full p-3 rounded-xl bg-white border-2 border-slate-900 shadow-xs">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-[9px] font-extrabold uppercase tracking-wider text-[#FF5500]">Conta / Caixa</span>
+                                <span class="text-xs font-extrabold text-emerald-700">${fmtBRL(acc.balance)}</span>
+                            </div>
+                            <p class="text-xs font-extrabold text-slate-900 truncate mt-0.5">${acc.name}</p>
+                        </div>
+                        ${childrenHtml}
+                    </div>
+                `;
+            }).join("");
+
+            mmContainer.innerHTML = `
+                <div class="flex flex-col items-center w-full max-w-full">
+                    <div class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-center shadow-md border border-[#FF5500]">
+                        <span class="text-[9px] font-bold uppercase tracking-widest text-orange-300 block">Nó Raiz • Titular</span>
+                        <span class="text-xs font-extrabold block">${ownerName}</span>
+                        <span class="text-[11px] font-bold text-emerald-400">Patrimônio Consolidado: ${fmtBRL(calculateMetrics().totalBalance)}</span>
+                    </div>
+                    <div class="w-0.5 h-5 bg-slate-400"></div>
+                    <div class="grid grid-cols-1 md:flex md:items-start md:justify-center gap-4 md:gap-3 w-full">
+                        ${columnsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== ATUALIZA SELECTS DOS MODAIS & TODA UI ====================
+        function populateModalSelects() {
+            const accOptions = appState.accounts.length > 0
+                ? appState.accounts.map(a => `<option value="${a.id}">${a.name} (${fmtBRL(a.balance)})</option>`).join("")
+                : `<option value="">Cadastre uma conta primeiro</option>`;
+
+            ["txAccount", "goalAccount", "planAccount", "debtAccount"].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = accOptions;
+            });
+
+            const txType = document.getElementById("txType").value;
+            const filteredCats = appState.categories.filter(c => c.type === txType);
+            const catSelect = document.getElementById("txCategory");
+            if (catSelect) {
+                catSelect.innerHTML = filteredCats.length > 0
+                    ? filteredCats.map(c => `<option value="${c.name}">${c.name}</option>`).join("")
+                    : `<option value="Geral">Geral</option>`;
+            }
+        }
+
+        function refreshAllUI() {
+            populateModalSelects();
+            renderDashboard();
+            renderAnalytics();
+            renderAccountsSection();
+            renderPlanningSection();
+            renderExtractSection();
+            renderDebtsSection();
+            renderSettingsAndMindMap();
+        }
+
+        // ==================== EVENTOS DE AUTENTICAÇÃO ====================
+        document.getElementById("tabLoginBtn").addEventListener("click", () => {
+            document.getElementById("loginForm").classList.remove("hidden");
+            document.getElementById("registerForm").classList.add("hidden");
+            document.getElementById("tabLoginBtn").className = "py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition";
+            document.getElementById("tabRegisterBtn").className = "py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition";
+            document.getElementById("authFeedback").classList.add("hidden");
+        });
+
+        document.getElementById("tabRegisterBtn").addEventListener("click", () => {
+            document.getElementById("registerForm").classList.remove("hidden");
+            document.getElementById("loginForm").classList.add("hidden");
+            document.getElementById("tabRegisterBtn").className = "py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition";
+            document.getElementById("tabLoginBtn").className = "py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition";
+            document.getElementById("authFeedback").classList.add("hidden");
+        });
+
+        document.getElementById("btnEnterTestMode").addEventListener("click", enterTestMode);
+
+        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = document.getElementById("loginEmail").value.trim();
+            const password = document.getElementById("loginPassword").value;
+            try {
+                const cred = await signInWithEmailAndPassword(auth, email, password);
+                await loadOfficialUserData(cred.user);
+            } catch (err) {
+                showAuthFeedback("Não foi possível entrar: verifique e-mail e senha cadastrados.");
+            }
+        });
+
+        document.getElementById("registerForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const name = document.getElementById("regName").value.trim();
+            const email = document.getElementById("regEmail").value.trim();
+            const password = document.getElementById("regPassword").value;
+            try {
+                const cred = await createUserWithEmailAndPassword(auth, email, password);
+                await updateProfile(cred.user, { displayName: name });
+                // Inicializa documento 100% zerado no Firestore
+                await setDoc(doc(db, "users", cred.user.uid), createEmptyUserData());
+                await loadOfficialUserData(cred.user);
+                showToast("Conta criada com todos os dados zerados!");
+            } catch (err) {
+                showAuthFeedback("Erro ao criar conta: " + (err.message || "tente outro e-mail."));
+            }
+        });
+
+        document.getElementById("btnLogout").addEventListener("click", async () => {
+            if (!isTestMode && auth.currentUser) {
+                await signOut(auth);
+            }
+            isTestMode = false;
+            currentUser = null;
+            appState = createEmptyUserData();
+            document.getElementById("mainApp").classList.add("hidden");
+            document.getElementById("authScreen").classList.remove("hidden");
+        });
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user && !isTestMode) {
+                await loadOfficialUserData(user);
+            }
+        });
+
+        // ==================== EVENTOS DE NAVEGAÇÃO E AÇÕES ====================
+        document.getElementById("mobileMenuToggle").addEventListener("click", () => {
+            document.getElementById("sidebarNav").classList.toggle("hidden");
+        });
+
+        document.body.addEventListener("click", async (e) => {
+            // Navegação
+            const navBtn = e.target.closest("[data-nav]");
+            if (navBtn) {
+                switchSection(navBtn.dataset.nav);
+                return;
+            }
+
+            // Fechar Modal
+            const closeBtn = e.target.closest("[data-close-modal]");
+            if (closeBtn) {
+                closeModal(closeBtn.dataset.closeModal);
+                return;
+            }
+
+            // Abrir Modal Receita / Despesa (com hora automática atual)
+            const openTxBtn = e.target.closest("[data-open-tx]");
+            if (openTxBtn) {
+                if (appState.accounts.length === 0) {
+                    showToast("Cadastre ao menos uma Conta ou Caixa primeiro!");
+                    switchSection("accounts");
+                    openModal("modalAccount");
+                    return;
+                }
+                const type = openTxBtn.dataset.openTx;
+                document.getElementById("txType").value = type;
+                document.getElementById("txModalTitle").textContent = type === "income" ? "Registrar Nova Receita" : "Registrar Nova Despesa";
+                document.getElementById("txDate").value = getTodayStr();
+                document.getElementById("txTime").value = getCurrentTimeStr();
+                populateModalSelects();
+                openModal("modalTransaction");
+                return;
+            }
+
+            // Abrir Modal Planejamento
+            const newPlanBtn = e.target.closest("[data-new-plan]");
+            if (newPlanBtn) {
+                if (appState.accounts.length === 0) {
+                    showToast("Cadastre uma conta vinculada primeiro!");
+                    switchSection("accounts");
+                    openModal("modalAccount");
+                    return;
+                }
+                document.getElementById("planKind").value = newPlanBtn.dataset.newPlan;
+                document.getElementById("planDueDate").value = getTodayStr();
+                populateModalSelects();
+                openModal("modalPlan");
+                return;
+            }
+
+            // Filtro de Planejamento
+            const planFilterBtn = e.target.closest("[data-plan-filter]");
+            if (planFilterBtn) {
+                currentPlanFilter = planFilterBtn.dataset.planFilter;
+                document.querySelectorAll(".plan-filter-btn").forEach(b => {
+                    if (b.dataset.planFilter === currentPlanFilter) {
+                        b.className = "plan-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-[#FF5500] text-white transition";
+                    } else {
+                        b.className = "plan-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-[#F1F5F9] border border-[#CBD5E1] text-slate-700 hover:bg-white transition";
+                    }
+                });
+                renderPlanningSection();
+                return;
+            }
+
+            // Baixa / Pagamento de Planejamento
+            const payPlanBtn = e.target.closest("[data-pay-plan]");
+            if (payPlanBtn) {
+                const item = appState.commitments.find(c => c.id === payPlanBtn.dataset.payPlan);
+                if (item && !item.paid) {
+                    item.paid = true;
+                    const acc = appState.accounts.find(a => a.id === item.accountId);
+                    if (acc) acc.balance = Number(acc.balance) - Number(item.amount);
+                    appState.transactions.push({
+                        id: "tx_" + Date.now(),
+                        type: "expense",
+                        title: item.title,
+                        amount: Number(item.amount),
+                        category: item.kind === "fixed" ? "Moradia" : "Eventual",
+                        accountId: item.accountId,
+                        date: getTodayStr(),
+                        time: getCurrentTimeStr()
+                    });
+                    await persistState();
+                    refreshAllUI();
+                    showToast(`Baixa efetuada: ${item.title}`);
+                }
+                return;
+            }
+
+            // Exclusões
+            const delAcc = e.target.closest("[data-del-acc]");
+            if (delAcc) {
+                appState.accounts = appState.accounts.filter(a => a.id !== delAcc.dataset.delAcc);
+                await persistState();
+                refreshAllUI();
+                showToast("Conta removida.");
+                return;
+            }
+
+            const delGoal = e.target.closest("[data-del-goal]");
+            if (delGoal) {
+                appState.goals = appState.goals.filter(g => g.id !== delGoal.dataset.delGoal);
+                await persistState();
+                refreshAllUI();
+                showToast("Caixinha removida.");
+                return;
+            }
+
+            const depGoal = e.target.closest("[data-goal-deposit]");
+            if (depGoal) {
+                const g = appState.goals.find(x => x.id === depGoal.dataset.goalDeposit);
+                if (g) {
+                    g.current = Number(g.current) + 100;
+                    await persistState();
+                    refreshAllUI();
+                    showToast(`+ R$ 100,00 guardados em "${g.title}"!`);
+                }
+                return;
+            }
+
+            const delPlan = e.target.closest("[data-del-plan]");
+            if (delPlan) {
+                appState.commitments = appState.commitments.filter(c => c.id !== delPlan.dataset.delPlan);
+                await persistState();
+                refreshAllUI();
+                showToast("Planejamento removido.");
+                return;
+            }
+
+            const delTx = e.target.closest("[data-del-tx]");
+            if (delTx) {
+                const tx = appState.transactions.find(t => t.id === delTx.dataset.delTx);
+                if (tx) {
+                    const acc = appState.accounts.find(a => a.id === tx.accountId);
+                    if (acc) {
+                        acc.balance = tx.type === "income"
+                            ? Number(acc.balance) - Number(tx.amount)
+                            : Number(acc.balance) + Number(tx.amount);
+                    }
+                    appState.transactions = appState.transactions.filter(t => t.id !== tx.id);
+                    await persistState();
+                    refreshAllUI();
+                    showToast("Lançamento estornado do extrato.");
+                }
+                return;
+            }
+
+            const delCat = e.target.closest("[data-del-cat]");
+            if (delCat) {
+                appState.categories.splice(Number(delCat.dataset.delCat), 1);
+                await persistState();
+                refreshAllUI();
+                return;
+            }
+
+            // Dívidas & Créditos: Pagar 1 Parcela
+            const payInst = e.target.closest("[data-pay-installment]");
+            if (payInst) {
+                const d = appState.debts.find(x => x.id === payInst.dataset.payInstallment);
+                if (d) {
+                    const rem = Math.max(0, Number(d.totalAmount) - Number(d.paidAmount));
+                    const remInst = Math.max(1, Number(d.installmentsTotal) - Number(d.installmentsPaid));
+                    const val = Math.min(rem, rem / remInst);
+                    d.paidAmount = Number(d.paidAmount) + val;
+                    d.installmentsPaid = Math.min(Number(d.installmentsTotal), Number(d.installmentsPaid) + 1);
+
+                    const acc = appState.accounts.find(a => a.id === d.accountId);
+                    if (acc) {
+                        acc.balance = d.type === "payable" ? Number(acc.balance) - val : Number(acc.balance) + val;
+                    }
+                    appState.transactions.push({
+                        id: "tx_" + Date.now(),
+                        type: d.type === "payable" ? "expense" : "income",
+                        title: `Parcela ${d.installmentsPaid}/${d.installmentsTotal} - ${d.title}`,
+                        amount: val,
+                        category: "Dívidas/Créditos",
+                        accountId: d.accountId,
+                        date: getTodayStr(),
+                        time: getCurrentTimeStr()
+                    });
+                    await persistState();
+                    refreshAllUI();
+                    showToast("Parcela registrada com sucesso!");
+                }
+                return;
+            }
+
+            // Dívidas & Créditos: Quitar Total
+            const settleBtn = e.target.closest("[data-settle-debt]");
+            if (settleBtn) {
+                const d = appState.debts.find(x => x.id === settleBtn.dataset.settleDebt);
+                if (d) {
+                    const rem = Math.max(0, Number(d.totalAmount) - Number(d.paidAmount));
+                    d.paidAmount = Number(d.totalAmount);
+                    d.installmentsPaid = Number(d.installmentsTotal);
+                    const acc = appState.accounts.find(a => a.id === d.accountId);
+                    if (acc) {
+                        acc.balance = d.type === "payable" ? Number(acc.balance) - rem : Number(acc.balance) + rem;
+                    }
+                    appState.transactions.push({
+                        id: "tx_" + Date.now(),
+                        type: d.type === "payable" ? "expense" : "income",
+                        title: `Quitação Total - ${d.title}`,
+                        amount: rem,
+                        category: "Dívidas/Créditos",
+                        accountId: d.accountId,
+                        date: getTodayStr(),
+                        time: getCurrentTimeStr()
+                    });
+                    await persistState();
+                    refreshAllUI();
+                    showToast("Registro totalmente quitado!");
+                }
+                return;
+            }
+
+            // Dívidas & Créditos: Abrir Modal Valor Manual
+            const manualBtn = e.target.closest("[data-open-manual-debt]");
+            if (manualBtn) {
+                const d = appState.debts.find(x => x.id === manualBtn.dataset.openManualDebt);
+                if (d) {
+                    const rem = Math.max(0, Number(d.totalAmount) - Number(d.paidAmount));
+                    document.getElementById("manualDebtId").value = d.id;
+                    document.getElementById("manualDebtLabel").textContent = `${d.title} (${d.person})`;
+                    document.getElementById("manualDebtRemainingText").textContent = fmtBRL(rem);
+                    document.getElementById("manualPayAmount").value = "";
+                    document.getElementById("manualPayTime").value = getCurrentTimeStr();
+                    document.querySelector('input[name="recalcChoice"][value="no"]').checked = true;
+                    document.getElementById("recalcOptionsBox").classList.add("hidden");
+                    document.getElementById("recalcNewInstallments").value = Math.max(1, Number(d.installmentsTotal) - Number(d.installmentsPaid));
+                    document.getElementById("recalcNextDate").value = d.nextDate;
+                    document.getElementById("recalcEndDate").value = d.endDate;
+                    openModal("modalManualDebtPayment");
+                }
+                return;
+            }
+
+            const delDebt = e.target.closest("[data-del-debt]");
+            if (delDebt) {
+                appState.debts = appState.debts.filter(d => d.id !== delDebt.dataset.delDebt);
+                await persistState();
+                refreshAllUI();
+                showToast("Registro removido.");
+                return;
+            }
+        });
+
+        // Botões diretos de abertura de modais
+        document.getElementById("btnQuickNewGoal").addEventListener("click", () => {
+            if (appState.accounts.length === 0) {
+                showToast("Crie uma conta ou caixa primeiro!");
+                switchSection("accounts");
+                openModal("modalAccount");
+                return;
+            }
+            populateModalSelects();
+            openModal("modalGoal");
+        });
+
+        document.getElementById("btnOpenNewAccount").addEventListener("click", () => openModal("modalAccount"));
+        document.getElementById("btnOpenNewGoalFromAcc").addEventListener("click", () => {
+            if (appState.accounts.length === 0) {
+                showToast("Crie uma conta primeiro!");
+                openModal("modalAccount");
+                return;
+            }
+            populateModalSelects();
+            openModal("modalGoal");
+        });
+
+        document.getElementById("btnOpenNewDebt").addEventListener("click", () => {
+            if (appState.accounts.length === 0) {
+                showToast("Crie uma conta vinculada primeiro!");
+                switchSection("accounts");
+                openModal("modalAccount");
+                return;
+            }
+            document.getElementById("debtNextDate").value = getTodayStr();
+            document.getElementById("debtEndDate").value = getTodayStr();
+            populateModalSelects();
+            openModal("modalDebt");
+        });
+
+        // Simulação de Virada de Ciclo (Renova cards pagos de ciclos recorrentes)
+        document.getElementById("btnSimulateCycle").addEventListener("click", async () => {
+            let renewed = 0;
+            appState.commitments.forEach(c => {
+                if (c.paid && (c.cycle === "daily" || c.cycle === "weekly" || c.cycle === "monthly")) {
+                    c.paid = false;
+                    renewed++;
+                }
+            });
+            await persistState();
+            refreshAllUI();
+            showToast(renewed > 0
+                ? `Virada de ciclo simulada! ${renewed} card(s) recorrente(s) renovado(s).`
+                : "Virada de ciclo simulada! Todos os cards recorrentes já estão abertos.");
+        });
+
+        // Toggle da pergunta interativa no Modal Valor Manual
+        document.querySelectorAll('input[name="recalcChoice"]').forEach(radio => {
+            radio.addEventListener("change", (e) => {
+                const box = document.getElementById("recalcOptionsBox");
+                if (e.target.value === "yes") {
+                    box.classList.remove("hidden");
+                } else {
+                    box.classList.add("hidden");
+                }
+            });
+        });
+
+        // ==================== SUBMISSÃO DOS FORMULÁRIOS ====================
+        document.getElementById("transactionForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const type = document.getElementById("txType").value;
+            const title = document.getElementById("txTitle").value.trim();
+            const amount = parseFloat(document.getElementById("txAmount").value);
+            const accountId = document.getElementById("txAccount").value;
+            const category = document.getElementById("txCategory").value;
+            const date = document.getElementById("txDate").value;
+            const time = document.getElementById("txTime").value || getCurrentTimeStr();
+
+            appState.transactions.push({
+                id: "tx_" + Date.now(),
+                type,
+                title,
+                amount,
+                category,
+                accountId,
+                date,
+                time
+            });
+
+            const acc = appState.accounts.find(a => a.id === accountId);
+            if (acc) {
+                acc.balance = type === "income"
+                    ? Number(acc.balance) + amount
+                    : Number(acc.balance) - amount;
+            }
+
+            e.target.reset();
+            closeModal("modalTransaction");
+            await persistState();
+            refreshAllUI();
+            showToast(`${type === "income" ? "Receita" : "Despesa"} registrada às ${time}!`);
+        });
+
+        document.getElementById("accountForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            appState.accounts.push({
+                id: "acc_" + Date.now(),
+                name: document.getElementById("accName").value.trim(),
+                type: document.getElementById("accType").value,
+                balance: parseFloat(document.getElementById("accBalance").value || 0)
+            });
+            e.target.reset();
+            closeModal("modalAccount");
+            await persistState();
+            refreshAllUI();
+            showToast("Nova conta/caixa criada!");
+        });
+
+        document.getElementById("goalForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            appState.goals.push({
+                id: "g_" + Date.now(),
+                title: document.getElementById("goalTitle").value.trim(),
+                target: parseFloat(document.getElementById("goalTarget").value),
+                current: parseFloat(document.getElementById("goalCurrent").value || 0),
+                accountId: document.getElementById("goalAccount").value
+            });
+            e.target.reset();
+            closeModal("modalGoal");
+            await persistState();
+            refreshAllUI();
+            showToast("Caixinha criada com sucesso!");
+        });
+
+        document.getElementById("planForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            appState.commitments.push({
+                id: "c_" + Date.now(),
+                kind: document.getElementById("planKind").value,
+                title: document.getElementById("planTitle").value.trim(),
+                amount: parseFloat(document.getElementById("planAmount").value),
+                dueDate: document.getElementById("planDueDate").value,
+                cycle: document.getElementById("planCycle").value,
+                accountId: document.getElementById("planAccount").value,
+                paid: false
+            });
+            e.target.reset();
+            closeModal("modalPlan");
+            await persistState();
+            refreshAllUI();
+            showToast("Planejamento adicionado!");
+        });
+
+        document.getElementById("debtForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const principal = parseFloat(document.getElementById("debtPrincipal").value);
+            const interestType = document.getElementById("debtInterestType").value;
+            const interestValue = parseFloat(document.getElementById("debtInterestValue").value || 0);
+            const totalAmount = interestType === "percent"
+                ? principal + (principal * (interestValue / 100))
+                : principal + interestValue;
+
+            const days = Array.from(document.querySelectorAll('input[name="debtDays"]:checked')).map(el => el.value);
+
+            appState.debts.push({
+                id: "d_" + Date.now(),
+                type: document.getElementById("debtType").value,
+                person: document.getElementById("debtPerson").value.trim(),
+                title: document.getElementById("debtTitle").value.trim(),
+                principal,
+                interestType,
+                interestValue,
+                totalAmount,
+                paidAmount: 0,
+                installmentsTotal: parseInt(document.getElementById("debtInstallmentsTotal").value, 10),
+                installmentsPaid: 0,
+                frequency: document.getElementById("debtFrequency").value,
+                nextDate: document.getElementById("debtNextDate").value,
+                endDate: document.getElementById("debtEndDate").value,
+                days,
+                accountId: document.getElementById("debtAccount").value
+            });
+
+            e.target.reset();
+            closeModal("modalDebt");
+            await persistState();
+            refreshAllUI();
+            showToast("Registro salvo em Dívidas & A Receber!");
+        });
+
+        document.getElementById("manualDebtForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const id = document.getElementById("manualDebtId").value;
+            const d = appState.debts.find(x => x.id === id);
+            if (!d) return;
+
+            const rem = Math.max(0, Number(d.totalAmount) - Number(d.paidAmount));
+            const amount = Math.min(rem, parseFloat(document.getElementById("manualPayAmount").value));
+            const time = document.getElementById("manualPayTime").value || getCurrentTimeStr();
+            const choice = document.querySelector('input[name="recalcChoice"]:checked').value;
+
+            d.paidAmount = Number(d.paidAmount) + amount;
+
+            if (choice === "yes") {
+                const newRemInstallments = Math.max(1, parseInt(document.getElementById("recalcNewInstallments").value, 10) || 1);
+                d.installmentsTotal = Number(d.installmentsPaid) + newRemInstallments;
+                const nextDt = document.getElementById("recalcNextDate").value;
+                const endDt = document.getElementById("recalcEndDate").value;
+                if (nextDt) d.nextDate = nextDt;
+                if (endDt) d.endDate = endDt;
+            }
+
+            if (d.paidAmount >= d.totalAmount) {
+                d.paidAmount = d.totalAmount;
+                d.installmentsPaid = d.installmentsTotal;
+            }
+
+            const acc = appState.accounts.find(a => a.id === d.accountId);
+            if (acc) {
+                acc.balance = d.type === "payable" ? Number(acc.balance) - amount : Number(acc.balance) + amount;
+            }
+
+            appState.transactions.push({
+                id: "tx_" + Date.now(),
+                type: d.type === "payable" ? "expense" : "income",
+                title: `Abono Manual - ${d.title}`,
+                amount,
+                category: "Dívidas/Créditos",
+                accountId: d.accountId,
+                date: getTodayStr(),
+                time
+            });
+
+            closeModal("modalManualDebtPayment");
+            await persistState();
+            refreshAllUI();
+            showToast(choice === "yes"
+                ? "Abono manual registrado e cronograma recalculado!"
+                : "Abono manual registrado mantendo cronograma atual!");
+        });
+
+        document.getElementById("categoryForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const name = document.getElementById("newCategoryName").value.trim();
+            const type = document.getElementById("newCategoryType").value;
+            if (!name) return;
+            appState.categories.push({ name, type });
+            e.target.reset();
+            await persistState();
+            refreshAllUI();
+            showToast("Categoria adicionada!");
+        });
+    </script>
+</body>
+</html>
